@@ -12,7 +12,7 @@ export type IconComponent = Component<any>;
 
 export type IllustrationName =
   | 'empty-dashboard' | 'empty-invoices' | 'empty-savings' | 'payment-success'
-  | 'already-paid' | 'error' | 'onboarding-hero' | 'landing-globe';
+  | 'already-paid' | 'error' | 'onboarding-hero' | 'landing-globe' | 'landing-hero';
 
 export interface Invoice {
   id: string;               // e.g. "INV-1042"
