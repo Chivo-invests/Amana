@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Amana · A2 Components and moion</title>
+<meta name="claude:search" content="Component library and motion sheet for Amana, a freelance invoicing and escrow app. Shows buttons, inputs, money text, badges, cards, slider, timeline, modals, toasts, tabs, app shell, motion storyboards and a handoff note. Looks like a design-system component gallery.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root{--p50:#F0FDFA;--p500:#14B8A6;--p600:#0F766E;--p700:#115E59;--p900:#134E4A;--n50:#FAFAFA;--n100:#F5F5F5;--n300:#D4D4D4;--n500:#737373;--n700:#404040;--n950:#0A0A0A;--s50:#F0FDF4;--s600:#16A34A;--s700:#15803D;--y500:#10B981;--y700:#047857;--mbg:#ECFDF5;--w50:#FEFCE8;--w500:#EAB308;--w700:#A16207;--e50:#FEF2F2;--e600:#DC2626;--e700:#B91C1C;--i50:#EFF6FF;--i500:#3B82F6;--i700:#1D4ED8;
+--sh:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);--shr:0 10px 25px rgba(0,0,0,.08);--ease:cubic-bezier(.2,0,0,1);
+--font:Outfit,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--n50);color:var(--n950);font:400 16px/1.5 var(--font)}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:30px;line-height:1.2;margin:8px 0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:24px;margin:48px 0 8px;font-weight:600;letter-spacing:-.005em}
+h3{font-size:16px;margin:20px 0 8px;font-weight:600}
+.lead{color:var(--n700);max-width:720px;margin:0 0 12px}.sub{font-size:13px;color:var(--n500);font-weight:500}
+code{font:12px ui-monospace,Menlo,monospace}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.top svg{height:32px;color:var(--p900)}
+.tg{display:flex;gap:8px;align-items:center;margin-left:auto;font-size:14px}
+.st{background:#fff;border:1px solid var(--n100);border-radius:16px;box-shadow:var(--sh);padding:20px;margin-bottom:12px}
+body.pg .st{background:var(--n50);border-color:var(--n300)}
+.r{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.c{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.scroll{overflow-x:auto}
+/* button */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 16px var(--font);height:44px;padding:0 20px;border-radius:12px;border:1px solid transparent;cursor:pointer;transition:background 150ms var(--ease),opacity 150ms var(--ease)}
+.bt.sm{height:36px;padding:0 14px;font-size:14px}.bt.lg{height:52px;padding:0 28px}.bt.fw{width:100%}
+.bt:active{opacity:.85;transform:scale(.99)}
+.pr{background:var(--p600);color:#fff}.pr:hover,.pr.h{background:var(--p700)}.pr:active,.pr.a{background:var(--p900)}
+.se{background:#fff;color:var(--p600);border-color:var(--n300)}.se:hover,.se.h{background:var(--p50)}.se:active,.se.a{background:var(--p50);border-color:var(--p600)}
+.gh{background:transparent;color:var(--p600)}.gh:hover,.gh.h{background:var(--p50)}.gh:active,.gh.a{background:var(--p50);color:var(--p900)}
+.de{background:#fff;color:var(--e600);border-color:var(--e600)}.de:hover,.de.h{background:var(--e50)}.de:active,.de.a{background:var(--e50);color:var(--e700);border-color:var(--e700)}
+.f,.bt:focus-visible,.bx:focus-within{outline:2px solid var(--p600);outline-offset:2px}
+.bt:disabled,.dis{background:var(--n100);color:var(--n500);border-color:var(--n100);cursor:not-allowed}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+/* input */
+.in{display:flex;flex-direction:column;gap:6px;width:240px;font-size:13px;font-weight:500;color:var(--n700)}
+.bx{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:1px solid var(--n300);border-radius:10px;background:#fff;font-size:16px;font-weight:400;color:var(--n950)}
+.bx.h{border-color:var(--n500)}.bx.f{border-color:var(--p600)}.bx.er{border-color:var(--e600)}.bx.dis{background:var(--n100);color:var(--n500)}
+.bx .ph{color:var(--n500)}.bx .x{margin-left:auto;color:var(--n500);display:flex}
+.hp{font-size:13px;color:var(--n500);font-weight:400}.ee{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--e600);font-weight:400}
+.num{font-variant-numeric:tabular-nums;font-weight:600}
+.mn{font-variant-numeric:tabular-nums;font-weight:600;line-height:1.2}.mn.y{color:var(--y700)}.mn.m{color:var(--n500)}
+.cur{font-size:13px;color:var(--n500);font-weight:500;margin-left:6px}
+.bd{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:4px 12px 4px 8px;font-size:13px;font-weight:500;line-height:1.4}
+.b-Created{background:var(--n100);color:var(--n700)}.b-Funded{background:var(--p50);color:var(--p700)}.b-Released{background:var(--s50);color:var(--s700)}.b-Cancelled{background:var(--e50);color:var(--e700)}
+.yb{display:inline-flex;background:var(--mbg);color:var(--y700);border-radius:9999px;padding:4px 12px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.cd{background:#fff;border:1px solid var(--n100);border-radius:16px;box-shadow:var(--sh)}
+.cd.p16{padding:16px}.cd.p20{padding:20px}.cd.p24{padding:24px}.cd.ia:hover{box-shadow:var(--shr)}
+.sc{width:220px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.sc .lb{font-size:13px;color:var(--n500);font-weight:500;display:flex;justify-content:space-between;align-items:center}
+.sk{height:14px;border-radius:8px;background:linear-gradient(90deg,var(--n100),var(--n50),var(--n100));background-size:200% 100%;animation:sh 1.6s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.sl{width:300px;display:flex;flex-direction:column;gap:12px}
+.trk{position:relative;height:8px;border-radius:9999px;background:var(--n100)}.fill{position:absolute;inset:0 auto 0 0;border-radius:9999px;background:var(--p600)}
+.knob{position:absolute;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#fff;border:2px solid var(--p600);box-shadow:var(--sh)}
+.chips{display:flex;gap:8px}.chip{height:36px;padding:0 14px;border-radius:9999px;border:1px solid var(--n300);display:flex;align-items:center;font-size:14px;font-weight:500;background:#fff}
+.chip.on{background:var(--p50);border-color:var(--p600);color:var(--p700)}
+.pv{background:var(--mbg);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--n950)}
+.cp{height:36px;padding:0 12px;font-size:14px}
+.ad{display:inline-flex;align-items:center;gap:4px;background:var(--n100);border-radius:10px;padding:2px 2px 2px 12px;font:13px ui-monospace,Menlo,monospace;color:var(--n700)}
+.seg{display:inline-flex;border:1px solid var(--n300);border-radius:12px;padding:4px;gap:4px;background:#fff}
+.seg span{height:36px;padding:0 16px;border-radius:9px;display:flex;align-items:center;font-size:14px;font-weight:500;color:var(--n700)}
+.seg .on{background:var(--p50);color:var(--p700);font-weight:600}.seg .f{outline-offset:0}.seg .dis{background:transparent;color:var(--n300)}
+.tl{display:flex;flex-direction:column;width:260px}.ev{display:flex;gap:12px;padding-bottom:16px;position:relative}
+.ev:not(:last-child)::before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:var(--n100)}
+.ev .ci{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ev b{display:block;font-size:14px;font-weight:600}.ev small{font-size:13px;color:var(--n500)}
+.es{width:260px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 16px}
+.es .il{width:96px;height:72px;border:1.5px dashed var(--n300);border-radius:16px;display:grid;place-items:center;color:var(--n500);font-size:12px}
+.es p{margin:0;color:var(--n700);font-size:14px}.es h4{margin:0;font-size:18px;font-weight:600}
+.tt{display:flex;gap:10px;align-items:center;width:300px;background:#fff;border-radius:12px;box-shadow:var(--shr);padding:12px 14px;font-size:14px;border-left:4px solid}
+.tabs{display:flex;gap:4px;overflow-x:auto;max-width:100%}.tab{display:flex;gap:6px;align-items:center;height:44px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:500;color:var(--n700);white-space:nowrap}
+.tab.on{background:var(--p50);color:var(--p700);font-weight:600}.tab.h{background:var(--n100)}
+.tab i{font-style:normal;font-size:12px;background:var(--n100);border-radius:9999px;padding:0 8px;line-height:20px}.tab.on i{background:#fff}
+.av{border-radius:50%;background:var(--p50);color:var(--p700);display:grid;place-items:center;font-weight:600}
+.fr{background:var(--n50);border:1px solid var(--n300);border-radius:16px;overflow:hidden;position:relative}
+.scrim{position:absolute;inset:0;background:rgba(10,10,10,.4)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:20px 20px 24px;box-shadow:var(--shr);display:flex;flex-direction:column;gap:12px}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;background:#fff;border-radius:20px;padding:24px;box-shadow:var(--shr);display:flex;flex-direction:column;gap:12px}
+.mh{display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:600}.ar{display:flex;gap:8px;justify-content:flex-end}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--n100);vertical-align:top}th{font-size:13px;color:var(--n500);font-weight:500}
+.nv{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:10px;font-size:15px;font-weight:500;color:var(--n700)}.nv.on{background:var(--p50);color:var(--p700);font-weight:600}
+.row5{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--n100)}
+.row5:last-child{border:0}
+.sb{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.sbf{background:#fff;border:1px solid var(--n100);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.sbf .t{font-size:12px;color:var(--n500);font-weight:500}.sbf .v{min-height:56px;display:flex;align-items:center;justify-content:center;background:var(--n50);border-radius:8px;overflow:hidden;position:relative}
+.cm{font-size:12px;color:var(--n700)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:opacity 150ms!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="wm" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="round" transform="translate(78 -13.6) scale(1.6)"><circle cx="9" cy="29" r="9"/><path d="M18 17.5V40M27 17.5V40M27 26C27 20 31 17 35 17C40 17 42 21 42 26V40M42 26C42 20 46 17 50 17C55 17 57 21 57 26V40"/><circle cx="71" cy="29" r="9"/><path d="M80 17.5V40M91 17.5V40M91 26C91 20 95 17 99 17C104 17 106 21 106 26V40"/><circle cx="123" cy="29" r="9"/><path d="M132 17.5V40"/></g>
+<g id="mk" stroke-linejoin="round" stroke-width="1.6"><polygon points="32,6 41,24 23,24" fill="#10B981" stroke="#10B981"/><polygon points="21,28 43,28 49,40 15,40" fill="#14B8A6" stroke="#14B8A6"/><polygon points="13,44 51,44 58,58 39,58 39,52 25,52 25,58 6,58" fill="#115E59" stroke="#115E59"/></g></defs></svg>
+<div class="wrap">
+<div class="top"><svg viewBox="0 0 300 64" role="img" aria-label="Amana"><use href="#mk"/><use href="#wm"/></svg>
+<label class="tg"><input type="checkbox" id="pgt"> Show on page background (neutral-50)</label></div>
+<h1>A2 · Core component library and motion sheet</h1>
+<p class="lead">Every Section 5 component at actual size, in every variant and state, drawn only from A1 tokens (D9 applied: hover primary-700, pressed primary-900). Layer names are shown as captions in <code>code</code>. Review picture only, not production code.</p>
+<div id="app"></div>
+</div>
+<script>
+const P={'circle-dashed':'<circle cx="12" cy="12" r="10" stroke-dasharray="3.1 3.1"/>','lock':'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>','circle-check':'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>','circle-x':'<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>','circle-alert':'<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>','copy':'<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>','check':'<path d="M20 6 9 17l-5-5"/>','plus':'<path d="M5 12h14M12 5v14"/>','x':'<path d="M18 6 6 18M6 6l12 12"/>','eye':'<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>','dash':'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>','file':'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h8"/>','up':'<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>','act':'<path d="M22 12h-2.5a2 2 0 0 0-1.9 1.5l-2.4 8.4a.25.25 0 0 1-.5 0L9.2 2.2a.25.25 0 0 0-.5 0l-2.3 8.3A2 2 0 0 1 4.5 12H2"/>','more':'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>','cog':'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'};
+const ic=(n,s=20,w=1.75)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const S={Created:'circle-dashed',Funded:'lock',Released:'circle-check',Cancelled:'circle-x'};
+const badge=s=>`<span class="bd b-${s}">${ic(S[s],16,2)}${s}</span>`;
+const yb=(v='0.0000')=>`<span class="yb">+${v} USDC earned</span>`;
+const mny=(v,sz=20,t='',cur=1)=>`<span class="mn ${t}" style="font-size:${sz}px">${v}</span>${cur?'<span class="cur">USDC</span>':''}`;
+const btn=(l,v='pr',x='',ico='')=>`<button class="bt ${v} ${x}" ${x.includes('dis')?'disabled':''}>${ico}${x.includes('ld')?'<span class="spin"></span>':''}${l}</button>`;
+const inp=(lb,val,cls='',o={})=>`<label class="in">${lb}<div class="bx ${cls}">${o.pre?`<span class="cur" style="margin:0">${o.pre}</span>`:''}${val?`<span class="${o.num?'num':''}">${val}</span>`:`<span class="ph">${o.ph||''}</span>`}${o.eye?`<span class="x">${ic('eye',20)}</span>`:''}${o.suf?`<span class="cur">${o.suf}</span>`:''}</div>${cls.includes('er')?`<span class="ee">${ic('circle-alert',16,2)}${o.err}</span>`:`<span class="hp">${o.help||''}</span>`}</label>`;
+const stat=(lb,v,x='')=>`<div class="cd sc"><div class="lb">${lb}${x.ico||''}</div>${x.sk?'<div class="sk" style="width:60%;height:28px"></div><div class="sk" style="width:40%"></div>':mny(v,28)+(x.tr?`<span class="sub" style="color:var(--y700)">${x.tr}</span>`:'')+(x.yb?yb(x.yb):'')}</div>`;
+const sec=(t,d,b,n)=>`<h2>${t}</h2><p class="lead">${d}</p>${n?`<span class="sub">Layer: <code>${n}</code></span>`:''}<div class="st">${b}</div>`;
+const cap=(t,b)=>`<div class="c"><span class="sub">${t}</span>${b}</div>`;
+let h='';
+// Buttons
+const V=[['pr','Primary'],['se','Secondary'],['gh','Ghost'],['de','Destructive']];
+h+=sec('Button','Four variants × six states. Sizes: sm 36 (44 touch area), md 44, lg 52. Icon left or right, full width.',
+`<div class="scroll"><table><tr><th>Variant</th><th>Default</th><th>Hover</th><th>Focus</th><th>Pressed</th><th>Disabled</th><th>Loading</th></tr>${V.map(([v,n])=>`<tr><td>${n}</td><td>${btn('Create invoice',v)}</td><td>${btn('Create invoice',v,'h')}</td><td>${btn('Create invoice',v,'f')}</td><td>${btn('Create invoice',v,'a')}</td><td>${btn('Create invoice','pr','dis')}</td><td>${btn('Saving',v,'ld')}</td></tr>`).join('')}</table></div>
+<h3>Sizes, icons, full width</h3><div class="r">${cap('sm · 36 + 44 touch',btn('Copy link','se','sm',ic('copy',16)))}${cap('md · 44',btn('Create invoice','pr','',ic('plus')))}${cap('lg · 52',btn('Start with Passkey','pr','lg'))}${cap('Right icon',btn('View invoice','se','',''+'')) }<div style="width:260px">${cap('Full width',btn('Pay with USDC','pr','fw'))}</div></div>`,'Button / variant / size / state');
+// Input
+h+=sec('Input','Label above, helper line, error line with icon. Money has a USDC suffix and tabular digits; secret is masked with a show/hide toggle.',
+`<div class="r">${inp('Description','','','{}'.length?{ph:'Brand identity — milestone 2',help:'80 characters max'}:{})}${inp('Description','','h',{ph:'Brand identity — milestone 2',help:'80 characters max'})}${inp('Description','','f',{ph:'Brand identity — milestone 2',help:'80 characters max'})}${inp('Description','Landing page copy','',{help:'80 characters max'})}${inp('Description','Logo revisions','dis',{help:'Locked'})}${inp('Amount','0.00','er',{num:1,suf:'USDC',err:'Enter an amount above 0.00'})}${inp('Amount','1,000.00','',{num:1,suf:'USDC',help:'You receive 800.00 liquid'})}${inp('Claim secret','•••••••••••••','',{eye:1,help:'Share only with your client'})}</div>
+<p class="sub">Order: default, hover, focus, filled, disabled, error (money), money filled, secret.</p>`,'Input / text · money · secret / state');
+// Money
+h+=sec('MoneyText and badges','Sizes sm 16, md 20, lg 28, xl 32. Tones default, yield, muted. 2 decimals; 4 for yield only. Currency code sits beside the number in label style.',
+`<div class="r"><div class="c">${mny('16.00',16)}${mny('20.00',20)}${mny('28.00',28)}${mny('32.00',32)}</div><div class="c">${mny('+2.1840',20,'y')}${mny('+14.2731',28,'y')}${mny('860.00',20,'m')}</div><div class="c"><span class="sub">Tabular column</span><div style="text-align:right;font-size:20px" class="mn">1,240.50<br>860.00<br>1,000.00<br>8.88</div></div><div class="c"><span class="sub">StatusBadge</span>${Object.keys(S).map(badge).join('')}</div><div class="c"><span class="sub">YieldBadge</span>${yb('2.1840')}</div></div>`,'MoneyText · StatusBadge · YieldBadge');
+// Cards
+h+=sec('Card, StatCard','Card padding sm 16, md 20, lg 24; interactive adds raised shadow on hover. StatCard shows default, trend, with YieldBadge and loading.',
+`<div class="r">${['p16','p20','p24'].map(p=>cap(p,`<div class="cd ${p}" style="width:140px">Card</div>`)).join('')}${cap('interactive hover',`<div class="cd p20 ia" style="width:140px;box-shadow:var(--shr)">Card</div>`)}</div><div class="r" style="margin-top:16px">${stat('Liquid balance','1,240.50')}${stat('Estimated yield','14.2731',{tr:'+0.9% this week'})}${stat('Savings','860.00',{yb:'14.2731',ico:ic('up',16)})}${stat('Active invoices','',{sk:1})}</div>`,'Card · StatCard');
+// Save ratio
+const srat=(p,f)=>`<div class="sl"><span class="sub">Auto-save split · ${p}%</span><div class="trk ${f||''}"><div class="fill" style="width:${p}%"></div><div class="knob ${f||''}" style="left:${p}%;${f?'outline:2px solid var(--p600);outline-offset:2px':''}"></div></div><div class="chips">${[0,10,20,30,50].map(c=>`<span class="chip ${c==p?'on':''}">${c}%</span>`).join('')}</div><div class="pv">You receive <b class="num">$${(1000*(100-p)/100).toFixed(2)}</b> liquid · <b class="num">$${(1000*p/100).toFixed(2)}</b> goes to savings</div></div>`;
+h+=sec('SaveRatioControl','Slider 0–100, quick chips, live preview in money-bg (sample amount 1,000.00 USDC).',`<div class="r">${srat(0)}${srat(20)}${srat(100)}${srat(30,1)}</div><p class="sub">States: 0%, 20% (default), 100%, focus (30%).</p>`,'SaveRatioControl');
+// copy, address, network
+h+=sec('CopyButton, AddressDisplay, NetworkSelector','Copy label becomes “Copied!” for 2 s. Address chips for C…, W… and 0x… prefixes.',
+`<div class="r">${cap('default',btn('Copy','se','cp',ic('copy',16)))}${cap('copied',btn('Copied!','se','cp',ic('check',16)))}${cap('focus',btn('Copy','se','cp f',ic('copy',16)))}${['CBQ7…X4KD','WDA2…9M3E','0x71C7…976F'].map(a=>cap(a[0]=='C'?'C…':a[0]=='W'?'W…':'0x…',`<span class="ad">${a}${btn('','gh','sm',ic('copy',16)).replace('class="bt','style="width:36px;padding:0" class="bt')}</span>`)).join('')}</div>
+<div class="r" style="margin-top:16px">${cap('default',`<div class="seg"><span>Base</span><span>Arbitrum</span><span>Ethereum</span></div>`)}${cap('selected',`<div class="seg"><span class="on">Base</span><span>Arbitrum</span><span>Ethereum</span></div>`)}${cap('focus',`<div class="seg"><span class="on f">Base</span><span>Arbitrum</span><span>Ethereum</span></div>`)}${cap('disabled',`<div class="seg"><span class="dis">Base</span><span class="dis">Arbitrum</span><span class="dis">Ethereum</span></div>`)}</div>`,'CopyButton · AddressDisplay · NetworkSelector');
+// timeline
+const ev=[['Created','2 Dec 2026, 09:10',''],['Funded','5 Dec 2026, 14:20','Payment received'],['Released','8 Dec 2026, 11:02','Split sent'],['Cancelled','10 Nov 2026, 16:40','']];
+const tl=n=>`<div class="tl">${ev.slice(0,n).map(([s,t,x],i)=>`<div class="ev"><div class="ci b-${s}">${ic(S[s],16,2)}</div><div><b>${s}</b><small>${t}${x?' · '+x:''}</small></div></div>`).join('')}</div>`;
+h+=sec('Timeline','Vertical, status icon in a 32 px circle. Drawn with 2, 3 and 4 events.',`<div class="r">${[2,3,4].map(n=>cap(n+' events',tl(n))).join('')}</div>`,'Timeline');
+// states
+h+=sec('EmptyState, ErrorState, Skeleton','Illustration slot (placeholder until C1), title, description, one action.',
+`<div class="r"><div class="cd es"><div class="il">illustration</div><h4>You’re ready</h4><p>Create your first invoice to get paid.</p>${btn('Create invoice')}</div><div class="cd es"><div style="color:var(--e600)">${ic('circle-alert',32)}</div><h4>We couldn’t load this</h4><p>Check your connection and try again.</p><div class="r" style="gap:8px">${btn('Retry')}${btn('Contact support','gh')}</div></div><div class="c" style="width:260px;gap:12px">${cap('text',`<div class="sk" style="width:100%"></div>`)}${cap('row',`<div style="display:flex;gap:12px;width:100%"><div class="sk" style="width:40px;height:40px;border-radius:50%"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div class="sk"></div><div class="sk" style="width:60%"></div></div></div>`)}${cap('card',`<div class="cd p20" style="width:100%"><div class="sk" style="width:50%"></div><div class="sk" style="height:28px;margin-top:12px"></div></div>`)}</div></div>`,'EmptyState · ErrorState · Skeleton');
+// modal/sheet
+h+=sec('Modal / Sheet','Bottom sheet below 640 px, centred modal above. Panel radius 20, raised shadow.',
+`<div class="r"><div>${'<span class="sub">Sheet · open on mobile · 375</span>'}<div class="fr" style="width:375px;height:320px"><div class="scrim"></div><div class="sheet"><div class="mh">More <span>${ic('x')}</span></div><div class="nv">${ic('cog')} Settings</div><div class="nv">${ic('x')} Sign out</div></div></div></div><div style="flex:1;min-width:380px"><span class="sub">Modal · open on desktop · 1280</span><div class="fr" style="height:320px"><div class="scrim"></div><div class="modal"><div class="mh">Cancel this invoice? <span>${ic('x')}</span></div><p style="margin:0;font-size:14px;color:var(--n700)">INV-1043 will stop accepting payments.</p><div class="ar">${btn('Keep invoice','se')}${btn('Cancel invoice','de')}</div></div></div></div></div>`,'Modal / Sheet');
+// toast tabs avatar
+const tt=(c,i,m)=>`<div class="tt" style="border-color:${c}"><span style="color:${c}">${ic(i)}</span>${m}</div>`;
+h+=sec('Toast, Tabs, Avatar','Toast auto-dismisses at 4.5 s. Tabs selected uses primary-50 and primary-700.',
+`<div class="r">${tt('var(--s600)','circle-check','Invoice created')}${tt('var(--e600)','circle-alert','We couldn’t create this invoice. Nothing was charged. Try again.')}${tt('var(--i500)','circle-alert','Payment is being processed — this can take a minute.')}</div>
+<div class="r" style="margin-top:16px">${cap('default / selected / hover / focus',`<div class="tabs"><span class="tab on">All <i>4</i></span><span class="tab">Created <i>1</i></span><span class="tab h">Funded <i>1</i></span><span class="tab f">Released <i>1</i></span></div>`)}${cap('overflow scroll (240 px)',`<div class="tabs" style="width:240px"><span class="tab on">All <i>4</i></span><span class="tab">Created <i>1</i></span><span class="tab">Funded <i>1</i></span><span class="tab">Released <i>1</i></span><span class="tab">Cancelled <i>1</i></span></div>`)}${[32,40,56].map(s=>cap(s,`<div class="av" style="width:${s}px;height:${s}px;font-size:${s/2.7}px">AO</div>`)).join('')}</div>`,'Toast · Tabs · Avatar');
+// app shell
+const nav=['Dashboard','Invoices','Savings','Activity','Settings'],ni=['dash','file','up','act','cog'];
+const side=(col)=>`<div style="width:${col?72:248}px;background:#fff;border-right:1px solid var(--n100);padding:16px 12px;display:flex;flex-direction:column;gap:4px;height:100%"><svg viewBox="0 0 300 64" style="height:${col?24:28}px;color:var(--p900);margin-bottom:12px"><use href="#mk"/>${col?'':'<use href="#wm"/>'}</svg>${nav.map((n,i)=>`<div class="nv ${i==0?'on':''}">${ic(ni[i])}${col?'':n}</div>`).join('')}<div style="margin-top:auto;display:flex;gap:12px;align-items:center"><div class="av" style="width:32px;height:32px;font-size:12px">AO</div>${col?'':'<span style="font-size:14px">Adaeze Okafor</span>'}</div></div>`;
+const bot=`<div style="position:absolute;bottom:0;left:0;right:0;height:64px;background:#fff;border-top:1px solid var(--n100);display:flex;justify-content:space-around;align-items:center;font-size:11px">${['Dashboard','Invoices','Savings','Activity','More'].map((n,i)=>`<div style="text-align:center;color:${i?'var(--n500)':'var(--p700)'}">${ic(['dash','file','up','act','more'][i])}<div>${n}</div></div>`).join('')}</div>`;
+const tbar=`<div style="display:flex;justify-content:space-between;align-items:center;padding:16px 24px"><b style="font-size:24px">Dashboard</b>${btn('Create invoice','pr','',ic('plus'))}</div>`;
+h+=sec('AppShell','Sidebar 248 px at ≥ 1024; collapsible at tablet (open and collapsed); bottom nav 64 px plus safe-area below that. Top bar: page title and one primary action.',
+`<div class="r"><div><span class="sub">Desktop 1280 (scaled 50%)</span><div class="fr" style="width:640px;height:200px"><div style="width:1280px;height:400px;transform:scale(.5);transform-origin:0 0;display:flex">${side(0)}<div style="flex:1">${tbar}</div></div></div></div><div><span class="sub">Tablet · open / collapsed</span><div class="r" style="gap:8px"><div class="fr" style="width:200px;height:200px;display:flex"><div style="transform:scale(.6);transform-origin:0 0;height:333px;display:flex">${side(0)}</div></div><div class="fr" style="width:120px;height:200px;display:flex">${side(1).replace('height:100%','height:100%')}</div></div></div><div><span class="sub">Mobile 375 · bottom tabs</span><div class="fr" style="width:260px;height:200px"><div style="padding:12px 16px"><b style="font-size:18px">Dashboard</b></div>${bot.replace('height:64px','height:56px')}</div></div><div><span class="sub">Loading user</span><div class="cd p16" style="width:248px;display:flex;gap:12px"><div class="sk" style="width:32px;height:32px;border-radius:50%"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div class="sk"></div><div class="sk" style="width:60%"></div></div></div></div></div>`,'AppShell');
+// anatomy
+h+=sec('Anatomy and measurements','Heights, padding, gaps, radii, icon sizes and token names for the six annotated components.',
+`<div class="scroll"><table><tr><th>Component</th><th>Size</th><th>Padding</th><th>Gap</th><th>Radius</th><th>Icon</th><th>Tokens</th></tr>
+<tr><td>Button md</td><td>44 h (sm 36, lg 52)</td><td>0 20</td><td>8</td><td>12</td><td>20 (16 in sm)</td><td>primary-600 → 700 → 900, focus ring primary-600 2 + 2</td></tr>
+<tr><td>Input</td><td>44 h, 240 w</td><td>0 14</td><td>6 label, 8 inner</td><td>10</td><td>20</td><td>border neutral-300, focus primary-600, error error-600</td></tr>
+<tr><td>StatCard</td><td>220 w min</td><td>20</td><td>8</td><td>16</td><td>16</td><td>surface, soft shadow, label neutral-500, yield text yield-700</td></tr>
+<tr><td>SaveRatioControl</td><td>track 8 h, knob 24, chip 36 h</td><td>preview 12 14</td><td>12</td><td>full / 12 preview</td><td>–</td><td>fill primary-600, preview money-bg</td></tr>
+<tr><td>Modal / Sheet</td><td>modal 360–480 w</td><td>24 (sheet 20)</td><td>12</td><td>20</td><td>20 close</td><td>scrim neutral-950 at 40%, raised shadow</td></tr>
+<tr><td>AppShell</td><td>sidebar 248 (collapsed 72), bottom nav 64</td><td>16 12</td><td>4 nav items</td><td>10 nav item</td><td>20</td><td>active primary-50 / primary-700</td></tr></table></div>
+<p class="sub">Touch targets: every interactive element is at least 44 × 44 (sm buttons and chips are 36 with a 44 hit area).</p>`,'Anatomy');
+// motion
+const tile=(t,v)=>`<div class="sbf"><span class="t">${t}</span><div class="v">${v}</div></div>`;
+const B=(op,sc,l='Copy')=>`<button class="bt pr" style="opacity:${op};transform:scale(${sc})">${l}</button>`;
+const MS=[['Press','150 ms · ease','Opacity 85%, scale 99%','Opacity only',[['0 ms',B(1,1)],['75 ms',B(.9,.995)],['150 ms',B(.85,.99)]]],
+['Status change','250 ms · ease','Badge colour and icon cross-fade','Same',[['0 ms',badge('Created')],['125 ms',`<div style="position:relative">${badge('Created').replace('class','style="opacity:.5" class')}<div style="position:absolute;inset:0;opacity:.5">${badge('Funded')}</div></div>`],['250 ms',badge('Funded')]]],
+['Toast','in 250 ms, out 150 ms','Fade with 8 px rise; stays 4.5 s','Fade only',[['0 ms',`<div style="opacity:0">${tt('var(--s600)','circle-check','Saved')}</div>`],['250 ms',`<div style="transform:scale(.7)">${tt('var(--s600)','circle-check','Saved')}</div>`],['4.5 s + 150 ms','<span class="sub">fades out</span>']]],
+['Modal','250 ms','Scrim fades, panel fades with 8 px rise','Fade only',[['0 ms','<div class="cm">scrim 0%<br>panel 0%, +8 px</div>'],['125 ms','<div class="cm">scrim 20%<br>panel 50%, +4 px</div>'],['250 ms','<div class="cm">scrim 40%<br>panel 100%, 0 px</div>']]],
+['Sheet','250 ms','Slides up from bottom, no overshoot','Fade only',[['0 ms','<div class="cm">panel 100% down</div>'],['125 ms','<div class="cm">panel 25% down</div>'],['250 ms','<div class="cm">panel at rest</div>']]],
+['Copy','150 ms, holds 2 s','Icon cross-fades copy to check','Same',[['0 ms',btn('Copy','se','cp',ic('copy',16))],['75 ms','<span class="cm">icons 50 / 50</span>'],['150–2150 ms',btn('Copied!','se','cp',ic('check',16))]]],
+['Slider split','150 ms live','Numbers and split bar update while dragging','No easing',[['20%','<div class="cm">800 · 200</div>'],['35%','<div class="cm">650 · 350</div>'],['50%','<div class="cm">500 · 500</div>']]],
+['Yield tick','250 ms, ≤ every 5 s','Last two digits cross-fade; no rolling','Instant swap',[['0 ms',mny('+14.27<u>31</u>',20,'y',0)],['125 ms',mny('+14.27<u style="opacity:.5">31/36</u>',20,'y',0)],['250 ms',mny('+14.27<u>36</u>',20,'y',0)]]],
+['Success moment','300 ms + 150 ms stagger','Check strokes in inside primary-50 ring, then next-step text fades in','Static check',[['0 ms','<div style="width:40px;height:40px;border-radius:50%;background:var(--p50)"></div>'],['300 ms',`<div style="color:var(--p600);width:40px;height:40px;border-radius:50%;background:var(--p50);display:grid;place-items:center">${ic('check',24,2.5)}</div>`],['450 ms',`<div class="cm" style="display:flex;gap:8px;align-items:center"><span style="color:var(--p600)">${ic('check',20,2.5)}</span>Invoice created</div>`]]],
+['Processing','1.6 s loop','Current step dot pulses 100% to 60%','Static',[['0 s','<span style="width:14px;height:14px;border-radius:50%;background:var(--p600)"></span>'],['0.8 s','<span style="width:14px;height:14px;border-radius:50%;background:var(--p600);opacity:.6"></span>'],['1.6 s','<span style="width:14px;height:14px;border-radius:50%;background:var(--p600)"></span>']]]];
+h+=sec('Motion sheet','Easing cubic-bezier(0.2, 0, 0, 1) throughout. Key frames with timing; reduced-motion version listed under each. Never bounce, shake or confetti.',
+MS.map(([n,d,w,r,f])=>`<h3>${n} <span class="sub">${d} · ${w} · Reduced: ${r}</span></h3><div class="sb">${f.map(([t,v])=>tile(t,v)).join('')}</div>`).join(''),'Motion / name');
+// in context
+const row=(id,a,s,x,y)=>`<div class="row5"><div style="flex:1"><b>${id}</b><div class="sub">${x}</div></div><div style="text-align:right">${mny(a,16)}<div style="margin-top:4px">${badge(s)}</div>${y?`<div style="margin-top:4px">${yb(y)}</div>`:''}</div></div>`;
+const R=[['INV-1042','1,000.00','Funded','Brand identity — milestone 2','2.1840'],['INV-1041','450.00','Released','Landing page copy',''],['INV-1043','300.00','Created','Logo revisions',''],['INV-1039','120.00','Cancelled','Duplicate invoice','']];
+h+=sec('Components in context','StatCard, StatusBadge, YieldBadge, Tabs and list rows composed at 375 and 1280, using the sample content.',
+`<div class="r"><div><span class="sub">375</span><div class="fr" style="width:375px;padding:16px;display:flex;flex-direction:column;gap:12px"><b style="font-size:24px">Dashboard</b>${stat('Liquid balance','1,240.50').replace('width:220px','')}${stat('Savings','860.00',{yb:'14.2731'})}<div class="tabs"><span class="tab on">All <i>4</i></span><span class="tab">Funded <i>1</i></span><span class="tab">Released <i>1</i></span></div><div class="cd">${R.slice(0,3).map(r=>row(...r)).join('')}</div></div></div></div>
+<div class="scroll" style="margin-top:16px"><span class="sub">1280</span><div class="fr" style="width:1280px;display:flex"><div style="height:520px">${side(0)}</div><div style="flex:1;padding-bottom:24px">${tbar}<div class="r" style="padding:0 24px;gap:16px">${stat('Liquid balance','1,240.50')}${stat('Savings','860.00',{yb:'14.2731'})}${stat('Active invoices','1,000.00')}${stat('Estimated yield','14.2731',{tr:'+0.9% this week'})}</div><div style="padding:24px"><div class="tabs"><span class="tab on">All <i>4</i></span><span class="tab">Created <i>1</i></span><span class="tab">Funded <i>1</i></span><span class="tab">Released <i>1</i></span><span class="tab">Cancelled <i>1</i></span></div><div class="cd" style="margin-top:12px">${R.map(r=>row(...r)).join('')}</div></div></div></div></div>`,'Context');
+// handoff
+h+=sec('Handoff note','',`<table><tr><th style="width:180px">Item</th><th>Detail</th></tr>
+<tr><td>Designed</td><td>All 20 Section 5 components with variants and states, 10 motion storyboards, two in-context frames.</td></tr>
+<tr><td>Frames delivered</td><td>One review sheet. Components shown at actual size; toggle at top switches stage between white and page background. Component sheets are not repeated at 768; shell is drawn for all three breakpoints.</td></tr>
+<tr><td>Components used</td><td>Only Section 5 components and A1 tokens; Lucide icons only.</td></tr>
+<tr><td>Requests</td><td>EmptyState illustration slot awaits C1. Hover and pressed states for Secondary, Ghost and Destructive buttons are my extension of D9 using existing tokens (primary-50, error-50, error-700).</td></tr>
+<tr><td>Motion used</td><td>Only Section 6 entries.</td></tr>
+<tr><td>Deviations</td><td>Toast has a 4 px status-colour left edge as its only accent. Anatomy is a measurements table, not drawn overlays. Mobile AppShell is drawn at 260 px wide inside the sheet, not at 375.</td></tr>
+<tr><td>Open questions</td><td>Confirm Outfit tabular figures in the real font file. Confirm secondary and ghost hover fills.</td></tr></table>`);
+document.getElementById('app').innerHTML=h;
+document.getElementById('pgt').onchange=e=>document.body.classList.toggle('pg',e.target.checked);
+</script></body></html>
