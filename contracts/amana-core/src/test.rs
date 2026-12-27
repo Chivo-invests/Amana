@@ -560,7 +560,7 @@ fn test_save_bps_zero() {
     let freelancer = Address::generate(&env);
 
     let amount: i128 = 10_000_000_0; // 10 USDC
-    let save_bps: u32 = 0; // 20%
+    let save_bps: u32 = 0; // 0%
 
     let secret = sample_secret(&env);
     let created = client.create_invoice(
@@ -633,11 +633,10 @@ fn test_release_moves_usdc() {
 
 #[test]
 fn mock_yield_accrues_over_time() {
-    let env = Env::default();
+    // Use the env from setup_with_token directly — no shadowing needed
+    let (env, _admin, usdc, contract_id, token_admin) = setup_with_token();
     env.mock_all_auths();
 
-    // --- setup (adapt to your existing helpers if you have them) ---
-    let (env, _admin, usdc, contract_id, token_admin) = setup_with_token();
     let client = AmanaCoreClient::new(&env, &contract_id);
 
     let freelancer = Address::generate(&env);
@@ -653,7 +652,7 @@ fn mock_yield_accrues_over_time() {
         &None,
         &sample_secret(&env)
     );
-    let invoice_id = inv.invoice_id; //
+    let invoice_id = inv.invoice_id;
 
     mint_usdc(&env, &usdc, &token_admin, &contract_id, amount);
     // on_deposit supplies into MockYieldAdapter under the *contract* address
@@ -662,7 +661,6 @@ fn mock_yield_accrues_over_time() {
     let owner = contract_id.clone(); // current_contract_address() in real calls
 
     // baseline: right after deposit, balance ≈ principal (no time passed)
-    // baseline — must run inside contract context
     let bal0 = env.as_contract(&contract_id, || {
         MockYieldAdapter::balance(&env, &owner)
     });
@@ -681,9 +679,7 @@ fn mock_yield_accrues_over_time() {
     });
     assert!(
         bal1 > amount,
-        "balance should grow after 30 days; got {} expected > {}",
-        bal1,
-        amount
+        "balance should grow after 30 days; got {} expected > {}", bal1, amount
     );
 
     // rough expected accrual at 5% APY:
@@ -691,9 +687,7 @@ fn mock_yield_accrues_over_time() {
     let expected_min = amount + (amount * 500 * (thirty_days as i128)) / (10_000 * 31_536_000);
     assert!(
         bal1 >= expected_min,
-        "accrued too low: bal={} expected_min={}",
-        bal1,
-        expected_min
+        "accrued too low: bal={} expected_min={}", bal1, expected_min
     );
 
     // redeem should also return principal + accrued
@@ -702,8 +696,7 @@ fn mock_yield_accrues_over_time() {
     });
     assert!(
         redeemed > amount,
-        "redeem must pay out more than principal; got {}",
-        redeemed
+        "redeem must pay out more than principal; got {}", redeemed
     );
     assert_eq!(
         redeemed, bal1,

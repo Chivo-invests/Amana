@@ -77,8 +77,10 @@ impl YieldAdapter for MockYieldAdapter {
         let old_prin = read_i128(env, &prin_key);
         let old_ts = read_u64(env, &ts_key);
         let now = env.ledger().timestamp();
-        let prior_accrued = if old_ts > 0 && now > old_ts {
-            accrued_interest(old_prin, now - old_ts)
+        // FIX: removed `old_ts > 0` guard so accrual works even when
+        // the prior deposit happened at ledger timestamp 0 (Soroban default).
+        let prior_accrued = if now > old_ts {
+            accrued_interest(old_prin, (now - old_ts) as u64)
         } else {
             0
         };
@@ -114,8 +116,9 @@ impl YieldAdapter for MockYieldAdapter {
         let principal = read_i128(env, &prin_key);
         let ts = read_u64(env, &ts_key);
         let now = env.ledger().timestamp();
-        let elapsed = if ts > 0 && now > ts { now - ts } else { 0 };
-        let total_value = principal.saturating_add(accrued_interest(principal, elapsed));
+        // FIX: removed `ts > 0` guard
+        let elapsed = if now > ts { now - ts } else { 0 };
+        let total_value = principal.saturating_add(accrued_interest(principal, elapsed as u64));
 
         // Pro-rata underlying for shares redeemed
         let payout = if current_shares == 0 {
@@ -152,8 +155,10 @@ impl YieldAdapter for MockYieldAdapter {
         }
         let ts = read_u64(env, &ts_key);
         let now = env.ledger().timestamp();
-        let elapsed = if ts > 0 && now > ts { now - ts } else { 0 };
-        principal.saturating_add(accrued_interest(principal, elapsed))
+        // FIX: removed `ts > 0` guard so accrual works even when
+        // the deposit happened at ledger timestamp 0 (Soroban default).
+        let elapsed = if now > ts { now - ts } else { 0 };
+        principal.saturating_add(accrued_interest(principal, elapsed as u64))
     }
 }
 
@@ -162,8 +167,9 @@ pub fn mock_accrued(env: &Env, owner: &Address) -> i128 {
     let principal = read_i128(env, &MockYieldKey::Principal(owner.clone()));
     let ts = read_u64(env, &MockYieldKey::DepositedAt(owner.clone()));
     let now = env.ledger().timestamp();
-    if principal <= 0 || ts == 0 || now <= ts {
+    // FIX: removed `ts == 0` guard
+    if principal <= 0 || now <= ts {
         return 0;
     }
-    accrued_interest(principal, now - ts)
+    accrued_interest(principal, (now - ts) as u64)
 }
