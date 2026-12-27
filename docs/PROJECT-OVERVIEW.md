@@ -2,10 +2,10 @@
 
 **Cross-Border Yield-Bearing Freelance Payroll & Escrow on Stellar**
 
-**Version:** 0.1 (Architecture Freeze)  
-**Date:** 18 December 2026  
+**Version:** 0.2  
+**Date:** 27 December 2026  
 **Hackathon:** Stellar Hacks: Full Orbit 2026 (Deadline: 29 Dec 2026 UTC)  
-**Status:** Core architecture locked — ready for implementation
+**Status:** Core path live (CCTP + escrow + indexer). Phase C: demo yield + programmable milestones / AI release architecture locked.
 
 ---
 
@@ -23,8 +23,10 @@ Amana delivers:
 
 - One-click cross-chain payment from any major EVM chain
 - Biometric (Passkey) onboarding with **zero seed phrases** and **zero XLM** required
-- Productive escrow that earns real yield while work is in progress
-- Automated auto-save splits into persistent USD yield vaults
+- Productive escrow that earns yield while work is in progress
+- **Programmable milestones** — deliverables agreed up front; freelancer marks complete; client reviews or a policy window elapses
+- **AI deliverable verification** — model evaluates evidence (links, checklists); server guardrails can auto-release via the existing claim-secret path when the client opts in
+- Automated auto-save splits into persistent USD yield balances
 - Instant local off-ramp readiness via Stellar Anchors (SEP-24)
 
 ---
@@ -34,21 +36,28 @@ Amana delivers:
 1. **Freelancer Onboarding**  
    Sign up with Face ID / Fingerprint → Smart Account created → ready in seconds.
 
-2. **Invoice Creation**  
-   Set amount + auto-save ratio (e.g. 80% liquid / 20% savings) → receive shareable payment link + claim secret.
+2. **Invoice + Milestone Setup**  
+   Set amount + auto-save ratio (e.g. 80% liquid / 20% savings).  
+   Optionally define **milestones / deliverables**, a client review window, and (opt-in) auto-release limits.  
+   Freelancer receives shareable payment link + one-time claim secret.
 
 3. **Client Payment**  
    Client opens link, connects MetaMask / Coinbase Wallet (Base, Arbitrum, Ethereum, etc.), pays in one click.  
-   Funds bridge via Circle CCTP → land in the invoice’s unique Muxed Contract Address on Stellar.
+   Funds bridge via Circle CCTP → land in the invoice’s unique Muxed Contract Address on Stellar → `on_deposit` → **Funded**.
 
 4. **Yield-Generating Escrow**  
-   Principal is automatically supplied to a yield vault (DeFindex primary). Escrow earns while the freelancer works.
+   Principal is supplied through a `YieldAdapter` (demo: funded mock vault; production: DeFindex primary). Escrow can earn while the freelancer works.
 
-5. **Release & Auto-Save**  
-   Client releases (Passkey claim or one-time secret).  
-   Contract redeems yield → splits by save ratio → liquid USDC to freelancer’s Passkey wallet + savings portion stays yielding.
+5. **Deliver & Review**  
+   Freelancer marks milestone(s) delivered (links / checklist).  
+   Client accepts, rejects, or lets the agreed review window elapse.
 
-6. **Withdraw & Off-Ramp**  
+6. **Release (Human or Policy)**  
+   - **Manual:** client releases with Passkey claim or the claim secret.  
+   - **Optional auto-release:** after the window, Gemini evaluates deliverable evidence (never sees the secret); server guardrails decide; if they pass, the relayer calls permissionless `release_with_secret`.  
+   Contract redeems yield → splits by save ratio → liquid USDC to the freelancer’s Passkey wallet + savings portion stays yielding.
+
+7. **Withdraw & Off-Ramp**  
    Freelancer withdraws savings on demand and can cash out to NGN via Stellar Anchors.
 
 ---
@@ -57,12 +66,11 @@ Amana delivers:
 
 | Edge | Description |
 |------|-------------|
-| **Productive Escrow + Auto-Savings** | Locked milestone funds earn real APY. Freelancers can automate wealth-building via customizable payout splits. |
+| **Productive Escrow + Auto-Savings** | Locked funds can earn yield while work is in progress. Freelancers automate wealth-building via customizable liquid / savings splits on release. |
+| **Programmable Milestones + AI Verification** | Deliverables are first-class: freelancer submits, client reviews, or a timed policy window runs. **AI deliverable verification** (Gemini) scores evidence; the server applies hard guardrails and may auto-release via the existing claim-secret path—without the model ever holding keys or secrets. *Hackathon scope is a minimal vertical slice (milestones + evaluate + opt-in auto-release); deeper integrations (e.g. GitHub PR webhooks, richer evidence pipelines) are post-hackathon.* |
 | **Single-Contract Infinite Invoicing** | One unified Soroban contract + Muxed Contract Addresses (`W…`) give every invoice a unique deposit surface without deploying new contracts. |
 | **True Gasless + Seedless UX** | Passkey Smart Accounts + fee sponsorship. Freelancers never touch XLM or seed phrases. |
 | **Native Cross-Chain** | Circle CCTP + CctpForwarder for seamless EVM → Stellar USDC movement. |
-
-**Post-hackathon roadmap highlight:** Programmable milestone triggers (GitHub PR merge webhooks + AI deliverable verification) for automated release.
 
 ---
 
@@ -73,28 +81,31 @@ Amana delivers:
 ```
 Client Layer (SvelteKit)
   ├── Freelancer Dashboard (Passkey auth)
-  ├── Invoice Creator + Auto-Save UI
-  ├── Payment Link / Checkout (EVM wallet)
+  ├── Invoice Creator + Auto-Save + Milestone setup
+  ├── Payment Link / Checkout (EVM wallet) + Settlement status
+  ├── Milestone submit / client review + AI recommendation card
   └── Yield + Savings views
 
 Application / Orchestration
   ├── Stellar SDK + Smart Account Kit
-  ├── CCTP helpers
-  ├── Optional lightweight backend (relayer proxy, indexing)
+  ├── CCTP helpers + async claimer status
+  ├── Relayer (indexer, CCTP claimer, release_with_secret, auto-release worker)
+  ├── Gemini release-assist (structured JSON only; no secrets in prompts)
   └── OpenZeppelin Relayer / Channels (gas sponsorship)
 
 Smart Contract Layer — AmanaCore (single Soroban contract)
   ├── Invoice registry + state machine
   ├── Muxed deposit routing
-  ├── Yield router (adapter pattern)
+  ├── Yield router (adapter pattern: mock vault demo → DeFindex production)
   ├── Auto-save split + freelancer savings balances
-  └── Release / withdraw logic
+  └── Release (secret | Passkey claim) / withdraw logic
 
 External Protocols
-  ├── DeFindex (primary yield) / Blend (fallback)
+  ├── Yield: MockYieldVault (demo) / DeFindex primary / Blend fallback
   ├── Stellar Asset Contract (USDC)
   ├── Circle CCTP + CctpForwarder
   ├── Passkey Smart Accounts (OpenZeppelin)
+  ├── Google Gemini (deliverable evaluation only)
   └── Stellar Anchors (SEP-24) for NGN off-ramp
 ```
 
@@ -103,13 +114,14 @@ External Protocols
 | Area | Decision |
 |------|----------|
 | **Invoice States** | `Created` → `Funded` → `Released` / `Cancelled` (no partial funding in v1) |
-| **Who can release** | **Client only** (via Passkey claim **or** one-time claim secret) |
+| **Who can release** | **Client path:** Passkey claim **or** one-time claim secret. **Optional policy path:** opt-in auto-release after review window via server-held encrypted secret + AI evaluation + hard guardrails (same on-chain `release_with_secret`). |
 | **Cancel after Funded** | Disabled in v1 |
 | **Deposit routing** | Muxed Contract Address (`W…`) per invoice + explicit `on_deposit` |
 | **CCTP path** | Always via CctpForwarder; final recipient = W-address in hook data |
-| **Yield primary** | DeFindex USDC vault |
-| **Yield fallback** | Direct Blend Fixed pool |
+| **Yield (demo)** | Funded MockYieldVault behind `YieldAdapter` (Circle USDC–compatible) |
+| **Yield (production)** | DeFindex USDC vault primary; Blend fallback |
 | **Abstraction** | `YieldAdapter` trait (supply / redeem / balance) |
+| **Milestones + AI** | Product feature: programmable deliverables + Gemini verification; minimal vertical slice for hackathon, deepen post-hackathon |
 | **Passkey stack** | **Smart Account Kit** (OpenZeppelin audited contracts) |
 | **Gas sponsorship** | OpenZeppelin Relayer + Channels plugin |
 | **Auth model** | Freelancer = Passkey Smart Account; Client release via dual path |
