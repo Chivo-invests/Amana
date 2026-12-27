@@ -653,7 +653,7 @@ fn mock_yield_accrues_over_time() {
         &None,
         &sample_secret(&env)
     );
-    let invoice_id = inv.invoice_id; // or whatever your create returns
+    let invoice_id = inv.invoice_id; //
 
     mint_usdc(&env, &usdc, &token_admin, &contract_id, amount);
     // on_deposit supplies into MockYieldAdapter under the *contract* address
@@ -662,7 +662,10 @@ fn mock_yield_accrues_over_time() {
     let owner = contract_id.clone(); // current_contract_address() in real calls
 
     // baseline: right after deposit, balance ≈ principal (no time passed)
-    let bal0 = MockYieldAdapter::balance(&env, &owner);
+    // baseline — must run inside contract context
+    let bal0 = env.as_contract(&contract_id, || {
+        MockYieldAdapter::balance(&env, &owner)
+    });
     assert!(bal0 >= amount, "balance should be at least principal right after supply");
     assert_eq!(bal0, amount, "no accrual yet at t0");
 
@@ -673,7 +676,9 @@ fn mock_yield_accrues_over_time() {
     });
 
     // live balance must now include accrued interest
-    let bal1 = MockYieldAdapter::balance(&env, &owner);
+    let bal1 = env.as_contract(&contract_id, || {
+        MockYieldAdapter::balance(&env, &owner)
+    });
     assert!(
         bal1 > amount,
         "balance should grow after 30 days; got {} expected > {}",
@@ -692,7 +697,9 @@ fn mock_yield_accrues_over_time() {
     );
 
     // redeem should also return principal + accrued
-    let redeemed = MockYieldAdapter::redeem(&env, &owner, bal1);
+    let redeemed = env.as_contract(&contract_id, || {
+        MockYieldAdapter::redeem(&env, &owner, bal1)
+    });
     assert!(
         redeemed > amount,
         "redeem must pay out more than principal; got {}",
@@ -704,6 +711,8 @@ fn mock_yield_accrues_over_time() {
     );
 
     // position cleared
-    let bal_after = MockYieldAdapter::balance(&env, &owner);
+    let bal_after = env.as_contract(&contract_id, || {
+        MockYieldAdapter::balance(&env, &owner)
+    });
     assert_eq!(bal_after, 0, "position should be empty after full redeem");
 }
