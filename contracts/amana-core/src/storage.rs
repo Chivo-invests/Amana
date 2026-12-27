@@ -29,6 +29,29 @@ pub enum DataKey {
     UsedSecret(soroban_sdk::BytesN<32>),
     /// Persistent: invoice id whose client has claimed releaser role
     ReleaserClaimed(u64),
+    /// Instance: how the contract's USDC balance is allocated
+    Totals,
+}
+
+/// USDC owed to someone, or set aside for yield. Anything above the sum of
+/// these is an unallocated deposit waiting for `on_deposit`.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Totals {
+    pub escrow: i128,
+    pub savings: i128,
+    pub reserve: i128,
+}
+
+pub fn get_totals(env: &Env) -> Totals {
+    env.storage()
+        .instance()
+        .get(&DataKey::Totals)
+        .unwrap_or(Totals { escrow: 0, savings: 0, reserve: 0 })
+}
+
+pub fn set_totals(env: &Env, totals: &Totals) {
+    env.storage().instance().set(&DataKey::Totals, totals);
 }
 
 // ---------------------------------------------------------------------------

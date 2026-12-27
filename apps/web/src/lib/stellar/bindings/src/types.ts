@@ -1,23 +1,6 @@
 import {Address} from '@stellar/stellar-sdk';
 
     /**
- * Union: MockYieldKey
- */
- export type MockYieldKey =
-  /**
-   * Share balance (1 share ≈ 1 principal unit at deposit; value grows via time).
-   */
-  { tag: "Balance"; values: readonly [string] } |
-  /**
-   * Principal deposited (USDC 7-dec) — basis for accrual.
-   */
-  { tag: "Principal"; values: readonly [string] } |
-  /**
-   * Ledger timestamp when principal was last increased (or position opened).
-   */
-  { tag: "DepositedAt"; values: readonly [string] };
-
-/**
  * Error Enum: Error
  */
 export const Error = {
@@ -113,6 +96,16 @@ export interface CreateInvoiceResult {
 }
 
 /**
+ * USDC owed to someone, or set aside for yield. Anything above the sum of
+ * these is an unallocated deposit waiting for `on_deposit`.
+ */
+export interface Totals {
+  escrow: bigint;
+  reserve: bigint;
+  savings: bigint;
+}
+
+/**
  * Storage key namespace.
  */
  export type DataKey =
@@ -147,6 +140,10 @@ export interface CreateInvoiceResult {
   /**
    * Persistent: invoice id whose client has claimed releaser role
    */
-  { tag: "ReleaserClaimed"; values: readonly [bigint] };
+  { tag: "ReleaserClaimed"; values: readonly [bigint] } |
+  /**
+   * Instance: how the contract's USDC balance is allocated
+   */
+  { tag: "Totals"; values: void };
     
     

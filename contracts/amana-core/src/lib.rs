@@ -20,7 +20,6 @@ use soroban_sdk::{
     contract, contracterror, contractimpl, symbol_short, token, Address, Bytes, BytesN, Env, String,
 };
 
-use yield_adapter::{MockYieldAdapter, YieldAdapter};
 
 // ---------------------------------------------------------------------------
 // Errors
@@ -78,6 +77,22 @@ fn split_amount(principal: i128, save_bps: u32) -> (i128, i128) {
     (liquid, savings)
 }
 
+/// Interest owed on `principal` since `since`, limited to what the reserve holds.
+fn payable_interest(env: &Env, principal: i128, since: u64, reserve: i128) -> i128 {
+    let elapsed = env.ledger().timestamp().saturating_sub(since);
+    accrued_interest(principal, elapsed).min(reserve).max(0)
+}
+
+/// Move a savings balance's accrued interest from the reserve into its principal.
+fn settle_savings(env: &Env, bal: &mut SavingsBalance, totals: &mut Totals) {
+    let interest = payable_interest(env, bal.principal, bal.last_updated, totals.reserve);
+    bal.principal += interest;
+    bal.shares = bal.principal;
+    bal.last_updated = env.ledger().timestamp();
+    totals.reserve -= interest;
+    totals.savings += interest;
+}
+
 /// Internal release logic shared by secret path and client-claim path.
 fn execute_release(env: &Env, mut invoice: Invoice) -> Result<(), Error> {
     if invoice.status != InvoiceStatus::Funded {
@@ -85,37 +100,32 @@ fn execute_release(env: &Env, mut invoice: Invoice) -> Result<(), Error> {
     }
 
     let now = env.ledger().timestamp();
-    let pos = storage::get_invoice_yield(env, invoice.id);
+    let mut totals = storage::get_totals(env);
 
-    let principal = invoice.amount;
-    let pos = storage::get_invoice_yield(env, invoice.id);
-    let owner = env.current_contract_address();
-
-    // Prefer live mock balance (principal + accrued); fall back to shares / principal
-    let shares = pos.as_ref().map(|p| p.shares).unwrap_or(principal);
-    let live = MockYieldAdapter::balance(env, &owner);
-    let to_redeem = if live > 0 { live } else { shares };
-
-    let redeemed = MockYieldAdapter::redeem(env, &owner, to_redeem);
-    let total = if redeemed > 0 { redeemed } else { principal };
+    // Each invoice earns on its own amount, from its own funding time.
+    let funded_at = invoice.funded_at.unwrap_or(now);
+    let interest = payable_interest(env, invoice.amount, funded_at, totals.reserve);
+    totals.reserve -= interest;
+    totals.escrow -= invoice.amount;
+    let total = invoice.amount + interest;
 
     let (liquid, savings) = split_amount(total, invoice.save_bps);
 
-    // Credit savings balance for the freelancer (still mock accounting)
     if savings > 0 {
-        let existing = storage::get_savings(env, &invoice.freelancer);
-        let (prev_principal, prev_shares) = existing
-            .map(|s| (s.principal, s.shares))
-            .unwrap_or((0, 0));
-        let new_shares = MockYieldAdapter::supply(env, &invoice.freelancer, savings);
-        let bal = SavingsBalance {
+        let mut bal = storage::get_savings(env, &invoice.freelancer).unwrap_or(SavingsBalance {
             freelancer: invoice.freelancer.clone(),
-            principal: prev_principal + savings,
-            shares: prev_shares + new_shares,
+            principal: 0,
+            shares: 0,
             last_updated: now,
-        };
+        });
+        settle_savings(env, &mut bal, &mut totals);
+        bal.principal += savings;
+        bal.shares = bal.principal;
+        totals.savings += savings;
         storage::set_savings(env, &bal);
+        bump_persistent(env, &DataKey::Savings(invoice.freelancer.clone()));
     }
+    storage::set_totals(env, &totals);
 
     // ★ REAL SAC TRANSFER — liquid portion to freelancer
     if liquid > 0 {
@@ -147,7 +157,7 @@ fn execute_release(env: &Env, mut invoice: Invoice) -> Result<(), Error> {
         invoice.id,
         symbol_short!("redeem"),
         total,
-        shares,
+        invoice.amount,
     );
 
     Ok(())
@@ -314,8 +324,11 @@ impl AmanaCore {
         // (CCTP / CctpForwarder / external transfer lands funds first)
         let token = usdc_client(&env);
         let contract = env.current_contract_address();
+        // Money already owed or reserved for yield can't back a new deposit.
+        let mut totals = storage::get_totals(&env);
         let bal = token.balance(&contract);
-        if bal < amount {
+        let unallocated = bal - totals.escrow - totals.savings - totals.reserve;
+        if unallocated < amount {
             return Err(Error::InsufficientBalance);
         }
 
@@ -324,8 +337,9 @@ impl AmanaCore {
         invoice.funded_at = Some(now);
         storage::set_invoice(&env, &invoice);
 
-        // Supply principal to mock yield vault (owner = contract)
-        let shares = MockYieldAdapter::supply(&env, &contract, amount);
+        totals.escrow += amount;
+        storage::set_totals(&env, &totals);
+        let shares = amount;
 
         let pos = YieldPosition {
             adapter_id: 0, // mock
@@ -433,7 +447,7 @@ impl AmanaCore {
     // -----------------------------------------------------------------------
 
     /// Withdraw part or all of a freelancer's savings balance.
-    /// Auth: freelancer. Redeems from mock yield and reduces principal.
+    /// Auth: freelancer. Accrued interest is added to the balance first.
     pub fn withdraw_savings(
         env: Env,
         freelancer: Address,
@@ -445,25 +459,16 @@ impl AmanaCore {
         }
 
         let mut bal = storage::get_savings(&env, &freelancer).ok_or(Error::InsufficientBalance)?;
+        let mut totals = storage::get_totals(&env);
+        settle_savings(&env, &mut bal, &mut totals);
         if amount > bal.principal {
             return Err(Error::InsufficientBalance);
         }
 
-        // Redeem shares from mock vault (1:1)
-        let redeemed = MockYieldAdapter::redeem(&env, &freelancer, amount);
-        let withdraw = if redeemed > 0 { redeemed } else { amount };
-
-        // ★ REAL SAC TRANSFER — from contract to freelancer
-        let token = usdc_client(&env);
-        token.transfer(
-            &env.current_contract_address(),
-            &freelancer,
-            &withdraw,
-        );
-
-        bal.principal -= withdraw;
-        bal.shares = bal.shares.saturating_sub(withdraw);
-        bal.last_updated = env.ledger().timestamp();
+        bal.principal -= amount;
+        bal.shares = bal.principal;
+        totals.savings -= amount;
+        storage::set_totals(&env, &totals);
 
         if bal.principal == 0 {
             env.storage()
@@ -471,9 +476,29 @@ impl AmanaCore {
                 .remove(&DataKey::Savings(freelancer.clone()));
         } else {
             storage::set_savings(&env, &bal);
+            bump_persistent(&env, &DataKey::Savings(freelancer.clone()));
         }
 
-        events::publish_savings_withdrawn(&env, &freelancer, withdraw, bal.principal);
+        usdc_client(&env).transfer(&env.current_contract_address(), &freelancer, &amount);
+        events::publish_savings_withdrawn(&env, &freelancer, amount, bal.principal);
+        Ok(())
+    }
+
+    // -----------------------------------------------------------------------
+    // Yield reserve
+    // -----------------------------------------------------------------------
+
+    /// Seed or top up the USDC that pays demo yield. A plain transfer to the
+    /// contract is NOT counted as reserve: use this function.
+    pub fn fund_yield_reserve(env: Env, from: Address, amount: i128) -> Result<(), Error> {
+        from.require_auth();
+        if amount <= 0 {
+            return Err(Error::InvalidAmount);
+        }
+        usdc_client(&env).transfer(&from, &env.current_contract_address(), &amount);
+        let mut totals = storage::get_totals(&env);
+        totals.reserve += amount;
+        storage::set_totals(&env, &totals);
         Ok(())
     }
 
@@ -502,16 +527,20 @@ impl AmanaCore {
         storage::get_invoice_id_by_muxed(&env, muxed_id)
     }
 
-    /// Estimated accrued yield for the contract’s mock position (demo).
-    /// Returns 0 if no position / 1:1 legacy.
-    pub fn get_mock_accrued(env: Env) -> i128 {
-        let owner = env.current_contract_address();
-        crate::yield_adapter::mock_accrued(&env, &owner)
+    /// Escrow, savings and yield reserve currently held.
+    pub fn get_totals(env: Env) -> Totals {
+        storage::get_totals(&env)
     }
 
-    /// Underlying value of mock position (principal + accrued) for `owner`.
+    /// A freelancer's savings including interest the reserve can currently pay.
     pub fn get_yield_balance(env: Env, owner: Address) -> i128 {
-        MockYieldAdapter::balance(&env, &owner)
+        match storage::get_savings(&env, &owner) {
+            Some(bal) => {
+                let reserve = storage::get_totals(&env).reserve;
+                bal.principal + payable_interest(&env, bal.principal, bal.last_updated, reserve)
+            }
+            None => 0,
+        }
     }
 
     // -----------------------------------------------------------------------

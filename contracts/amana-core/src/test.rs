@@ -631,81 +631,113 @@ fn test_release_moves_usdc() {
     assert_eq!(token.balance(&contract_id), 0);
 }
 
+// ---------------------------------------------------------------------------
+// Demo yield
+// ---------------------------------------------------------------------------
+
+const USDC: i128 = 10_000_000;
+const YEAR: u64 = 31_536_000;
+
+/// Create and fund an invoice; returns (freelancer, invoice id).
+fn funded(env: &Env, usdc: &Address, token_admin: &Address, contract_id: &Address,
+          amount: i128, save_bps: u32, seed: u8) -> (Address, u64) {
+    let client = AmanaCoreClient::new(env, contract_id);
+    let freelancer = Address::generate(env);
+    let created = client.create_invoice(
+        &freelancer, &amount, &save_bps, &String::from_str(env, "x"), &None,
+        &BytesN::from_array(env, &[seed; 32]),
+    );
+    mint_usdc(env, usdc, token_admin, contract_id, amount);
+    client.on_deposit(&created.muxed_id, &amount);
+    (freelancer, created.invoice_id)
+}
+
+fn seed_reserve(env: &Env, usdc: &Address, token_admin: &Address, contract_id: &Address, amount: i128) {
+    let funder = Address::generate(env);
+    mint_usdc(env, usdc, token_admin, &funder, amount);
+    AmanaCoreClient::new(env, contract_id).fund_yield_reserve(&funder, &amount);
+}
+
+fn pass_a_year(env: &Env) {
+    env.ledger().with_mut(|li| li.timestamp += YEAR);
+}
+
+fn release(env: &Env, contract_id: &Address, id: u64, seed: u8) {
+    AmanaCoreClient::new(env, contract_id)
+        .release_with_secret(&id, &BytesN::from_array(env, &[seed; 32]));
+}
+
 #[test]
-fn mock_yield_accrues_over_time() {
-    // Use the env from setup_with_token directly — no shadowing needed
-    let (env, _admin, usdc, contract_id, token_admin) = setup_with_token();
-    env.mock_all_auths();
+fn test_release_only_pays_that_invoice() {
+    let (env, _a, usdc, id, ta) = setup_with_token();
+    let token = TokenClient::new(&env, &usdc);
+    seed_reserve(&env, &usdc, &ta, &id, 50 * USDC);
+    let (alice, a) = funded(&env, &usdc, &ta, &id, 100 * USDC, 0, 1);
+    let (bob, b) = funded(&env, &usdc, &ta, &id, 200 * USDC, 0, 2);
+    pass_a_year(&env);
 
-    let client = AmanaCoreClient::new(&env, &contract_id);
+    release(&env, &id, a, 1);
+    assert_eq!(token.balance(&alice), 105 * USDC);
+    release(&env, &id, b, 2);
+    assert_eq!(token.balance(&bob), 210 * USDC);
+    assert_eq!(AmanaCoreClient::new(&env, &id).get_totals().reserve, 35 * USDC);
+}
 
+#[test]
+fn test_empty_reserve_pays_principal_only() {
+    let (env, _a, usdc, id, ta) = setup_with_token();
+    let (alice, a) = funded(&env, &usdc, &ta, &id, 100 * USDC, 0, 1);
+    pass_a_year(&env);
+    release(&env, &id, a, 1);
+    assert_eq!(TokenClient::new(&env, &usdc).balance(&alice), 100 * USDC);
+}
+
+#[test]
+fn test_interest_capped_by_reserve() {
+    let (env, _a, usdc, id, ta) = setup_with_token();
+    seed_reserve(&env, &usdc, &ta, &id, 2 * USDC);
+    let (alice, a) = funded(&env, &usdc, &ta, &id, 100 * USDC, 0, 1);
+    pass_a_year(&env);
+    release(&env, &id, a, 1);
+    assert_eq!(TokenClient::new(&env, &usdc).balance(&alice), 102 * USDC);
+}
+
+#[test]
+fn test_reserve_cannot_fund_an_invoice() {
+    let (env, _a, usdc, id, ta) = setup_with_token();
+    let client = AmanaCoreClient::new(&env, &id);
+    seed_reserve(&env, &usdc, &ta, &id, 500 * USDC);
     let freelancer = Address::generate(&env);
-    let amount = 5_000_000_0i128; // 5 USDC
-    let save_bps = 0u32;           // all liquid for this test
-
-    // create + fund
-    let inv = client.create_invoice(
-        &freelancer,
-        &amount,
-        &save_bps,
-        &String::from_str(&env, "Test Invoice"),
-        &None,
-        &sample_secret(&env)
+    let created = client.create_invoice(
+        &freelancer, &(100 * USDC), &0, &String::from_str(&env, "x"), &None, &sample_secret(&env),
     );
-    let invoice_id = inv.invoice_id;
+    assert!(client.try_on_deposit(&created.muxed_id, &(100 * USDC)).is_err());
+}
 
-    mint_usdc(&env, &usdc, &token_admin, &contract_id, amount);
-    // on_deposit supplies into MockYieldAdapter under the *contract* address
-    client.on_deposit(&invoice_id, &amount);
-
-    let owner = contract_id.clone(); // current_contract_address() in real calls
-
-    // baseline: right after deposit, balance ≈ principal (no time passed)
-    let bal0 = env.as_contract(&contract_id, || {
-        MockYieldAdapter::balance(&env, &owner)
-    });
-    assert!(bal0 >= amount, "balance should be at least principal right after supply");
-    assert_eq!(bal0, amount, "no accrual yet at t0");
-
-    // --- jump ledger time by 30 days ---
-    let thirty_days: u64 = 30 * 24 * 60 * 60;
-    env.ledger().with_mut(|li| {
-        li.timestamp = li.timestamp.saturating_add(thirty_days);
-    });
-
-    // live balance must now include accrued interest
-    let bal1 = env.as_contract(&contract_id, || {
-        MockYieldAdapter::balance(&env, &owner)
-    });
-    assert!(
-        bal1 > amount,
-        "balance should grow after 30 days; got {} expected > {}", bal1, amount
+#[test]
+fn test_one_transfer_cannot_fund_two_invoices() {
+    let (env, _a, usdc, id, ta) = setup_with_token();
+    let client = AmanaCoreClient::new(&env, &id);
+    funded(&env, &usdc, &ta, &id, 100 * USDC, 0, 1);
+    let second = client.create_invoice(
+        &Address::generate(&env), &(100 * USDC), &0, &String::from_str(&env, "x"), &None,
+        &sample_secret(&env),
     );
+    assert!(client.try_on_deposit(&second.muxed_id, &(100 * USDC)).is_err());
+}
 
-    // rough expected accrual at 5% APY:
-    // A * 500 * (30*86400) / (10000 * 31536000) ≈ A * 0.004109…
-    let expected_min = amount + (amount * 500 * (thirty_days as i128)) / (10_000 * 31_536_000);
-    assert!(
-        bal1 >= expected_min,
-        "accrued too low: bal={} expected_min={}", bal1, expected_min
-    );
-
-    // redeem should also return principal + accrued
-    let redeemed = env.as_contract(&contract_id, || {
-        MockYieldAdapter::redeem(&env, &owner, bal1)
-    });
-    assert!(
-        redeemed > amount,
-        "redeem must pay out more than principal; got {}", redeemed
-    );
-    assert_eq!(
-        redeemed, bal1,
-        "full redeem should return the live balance value"
-    );
-
-    // position cleared
-    let bal_after = env.as_contract(&contract_id, || {
-        MockYieldAdapter::balance(&env, &owner)
-    });
-    assert_eq!(bal_after, 0, "position should be empty after full redeem");
+#[test]
+fn test_savings_yield_withdraws_cleanly() {
+    let (env, _a, usdc, id, ta) = setup_with_token();
+    let client = AmanaCoreClient::new(&env, &id);
+    seed_reserve(&env, &usdc, &ta, &id, 50 * USDC);
+    let (alice, a) = funded(&env, &usdc, &ta, &id, 100 * USDC, 10_000, 1);
+    release(&env, &id, a, 1);
+    pass_a_year(&env);
+    assert_eq!(client.get_yield_balance(&alice), 105 * USDC);
+    assert!(client.try_withdraw_savings(&alice, &(106 * USDC)).is_err());
+    client.withdraw_savings(&alice, &(105 * USDC));
+    assert!(client.get_savings(&alice).is_none());
+    assert_eq!(client.get_totals().savings, 0);
+    assert_eq!(TokenClient::new(&env, &usdc).balance(&alice), 105 * USDC);
 }
