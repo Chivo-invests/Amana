@@ -3,6 +3,7 @@ import { useLive } from '$lib/stellar/liveFlag';
 import {
   getFreelancerAddress,
   getSavings,
+  getYieldBalance,
   withdrawSavingsOnChain
 } from '$lib/stellar/amanaClient';
 import { fromContractAmount, toContractAmount } from '$lib/stellar/mapInvoice';
@@ -34,6 +35,17 @@ export interface SavingsData { summary: SavingsSummary; movements: SavingsMoveme
 export type MockMode = 'empty' | 'error' | 'slow' | 'withdraw-error' | undefined;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Accrued yield on the savings position (underlying value minus principal). 0 if it can't be read. */
+export async function getAccruedSavingsYield(freelancer: string, principal: number): Promise<number> {
+  if (!(principal > 0)) return 0;
+  try {
+    const value = fromContractAmount(await getYieldBalance(freelancer));
+    return Math.max(0, value - principal);
+  } catch {
+    return 0;
+  }
+}
 
 export async function fetchSavings(mock?: MockMode): Promise<SavingsData> {
   if (!useLive() || mock) {
@@ -75,6 +87,8 @@ export async function fetchSavings(mock?: MockMode): Promise<SavingsData> {
     /* use indexed principal */
     
   }
+
+  data.summary.yield = await getAccruedSavingsYield(freelancer, data.summary.principal);
 
   return data;
 }

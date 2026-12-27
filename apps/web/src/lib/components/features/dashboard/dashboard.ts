@@ -4,6 +4,8 @@ import { useLive } from '$lib/stellar/liveFlag';
 import { getKit, getSavings, getFreelancerAddress } from '$lib/stellar/amanaClient';
 import { loadInvoices } from '$lib/components/features/invoices/invoices';
 import { fromContractAmount } from '$lib/stellar/mapInvoice';
+import { estimateYield } from '$lib/utils/yield';
+import { getAccruedSavingsYield } from '$lib/components/features/savings/savings.service';
 import { indexer } from '$lib/indexer/client';
 import { env } from '$env/dynamic/public';
 import { Client as UsdcClient } from 'usdc-bindings';
@@ -41,11 +43,13 @@ export async function loadDashboard(simulate?: Simulate): Promise<DashboardData>
     console.warn('[dashboard] USDC balance read failed', e);
   }
 
+  const savingsYield = await getAccruedSavingsYield(freelancer, data.balances.savings);
+
   return {
     balances: {
       liquid,
       savings: data.balances.savings,
-      savingsYield: data.balances.savingsYield,
+      savingsYield,
       lifetimeYield: data.balances.lifetimeYield,
     },
     invoices: data.invoices,
@@ -53,12 +57,12 @@ export async function loadDashboard(simulate?: Simulate): Promise<DashboardData>
 }
 
 /** Created and Funded invoices are "active". */
-export function summarise(invoices: Invoice[]) {
+export function summarise(invoices: Invoice[], now = Date.now()) {
   const active = invoices.filter((i) => i.status === 'Created' || i.status === 'Funded');
   return {
     activeCount: active.length,
     activeTotal: active.reduce((sum, i) => sum + i.amount, 0),
-    accruedYield: invoices.filter((i) => i.status === 'Funded').reduce((sum, i) => sum + (i.accruedYield ?? 0), 0),
+    accruedYield: invoices.filter((i) => i.status === 'Funded').reduce((sum, i) => sum + estimateYield(i.amount, i.fundedAt, now), 0),
     recent: [...invoices].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5)
   };
 }

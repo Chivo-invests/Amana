@@ -1,5 +1,6 @@
 <script lang="ts">
   import { MoneyText, YieldBadge } from '$lib/components/ui';
+  import { DEMO_APY_BPS, DEMO_APY_LABEL } from '$lib/utils/yield';
   import type { SavingsSummary } from './savings.service';
 
   let { summary, total }: { summary: SavingsSummary; total: number } = $props();
@@ -10,9 +11,12 @@
   <MoneyText value={total} size="xl" />
   <div class="line">
     <span class="small">Principal <MoneyText value={summary.principal} size="sm" /></span>
-    <YieldBadge amount={summary.yield} />
+    {#if summary.yield > 0}<YieldBadge amount={summary.yield} />{/if}
   </div>
-  <p class="lifetime small">Lifetime earnings <MoneyText value={summary.lifetimeYield} size="sm" tone="yield" showSign /></p>
+  {#if summary.yield > 0 && DEMO_APY_BPS}<p class="small">Yield is an estimate. {DEMO_APY_LABEL}, testnet only.</p>{/if}
+  {#if summary.lifetimeYield > 0}
+    <p class="lifetime small">Lifetime earnings <MoneyText value={summary.lifetimeYield} size="sm" tone="yield" showSign /></p>
+  {/if}
 </section>
 
 <style>

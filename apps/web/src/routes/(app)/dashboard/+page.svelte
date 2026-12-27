@@ -6,13 +6,16 @@
   import { Button, EmptyState, ErrorState, StatCard } from '$lib/components/ui';
   import { MetricCard, RecentInvoices, SavingsSnapshot, loadDashboard, summarise } from '$lib/components/features/dashboard';
   import type { DashboardData, Simulate } from '$lib/components/features/dashboard';
+  import { useClock } from '$lib/utils/clock.svelte';
+  import { DEMO_APY_BPS, DEMO_APY_LABEL } from '$lib/utils/yield';
   import { routes } from '$lib/config/navigation';
   import Plus from '@lucide/svelte/icons/plus';
   import TrendingUp from '@lucide/svelte/icons/trending-up';
 
   let status = $state<'loading' | 'error' | 'ready'>('loading');
   let data = $state<DashboardData | null>(null);
-  const summary = $derived(summarise(data?.invoices ?? []));
+  const clock = useClock();
+  const summary = $derived(summarise(data?.invoices ?? [], clock.now));
   const isEmpty = $derived(status === 'ready' && (data?.invoices.length ?? 0) === 0);
   const loading = $derived(status === 'loading');
 
@@ -40,7 +43,7 @@
       <StatCard label="Liquid balance" value={data?.balances.liquid ?? 0} valueSize="xl" {loading} />
       <StatCard label="Savings" value={data?.balances.savings ?? 0} yieldAmount={data?.balances.savingsYield ?? 0} icon={TrendingUp} valueSize="xl" {loading} />
       <MetricCard label="Active invoices" value={summary.activeTotal} note="{summary.activeCount} {summary.activeCount === 1 ? 'invoice' : 'invoices'}" {loading} />
-      <MetricCard label="Estimated yield this period" value={summary.accruedYield} tone="yield" {loading} />
+      <MetricCard label="Estimated yield this period" value={summary.accruedYield} tone="yield" note={DEMO_APY_BPS ? DEMO_APY_LABEL : undefined} {loading} />
     </div>
 
     {#if isEmpty}

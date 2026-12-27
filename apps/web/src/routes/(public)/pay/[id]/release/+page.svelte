@@ -19,6 +19,8 @@
   } from "$lib/components/features/pay";
   import { routes } from "$lib/config/navigation";
   import { formatMoney } from "$lib/utils/format";
+  import { useClock } from "$lib/utils/clock.svelte";
+  import { DEMO_APY_LABEL, estimateYield } from "$lib/utils/yield";
 
   const pay = new PayStore(); // loads the invoice
   const rel = new ReleaseStore();
@@ -34,15 +36,29 @@
   });
 
   const amount = $derived(pay.invoice?.amount ?? 0);
-  const savings = $derived(amount * ((pay.invoice?.saveRatio ?? 0) / 100));
-  const liquid = $derived(amount - savings);
+  const clock = useClock();
+  const accrued = $derived(
+    estimateYield(amount, pay.invoice?.fundedAt, clock.now),
+  );
+  // The contract splits principal plus accrued yield.
+  const total = $derived(amount + accrued);
+  const savings = $derived(total * ((pay.invoice?.saveRatio ?? 0) / 100));
+  const liquid = $derived(total - savings);
+  const about = $derived(accrued > 0 ? "about " : "");
+  // Frozen at the moment of release so the summary stops moving.
+  let summary = $state("");
   const first = $derived(
     pay.invoice?.freelancerName.split(" ")[0] ?? "The freelancer",
   );
 
   async function release() {
     const invoiceId = pay.invoice?.id ?? id;
+    const snapshot = `${about}${formatMoney(total)} USDC released. ${first} received ${about}${formatMoney(liquid)} liquid and ${about}${formatMoney(savings)} went to savings.`;
     const r = await rel.release(invoiceId, mock);
+    if (r === "ok") {
+      summary = snapshot.charAt(0).toUpperCase() + snapshot.slice(1);
+      confirmOpen = false;
+    }
     if (r === "error")
       toast.error(
         "We couldn’t release these funds. Nothing was moved. Try again.",
@@ -79,7 +95,7 @@
     <EmptyState
       illustration="payment-success"
       title="Funds released"
-      description={`${formatMoney(amount)} USDC released. ${first} received ${formatMoney(liquid)} liquid and ${formatMoney(savings)} went to savings.`}
+      description={summary}
     >
       {#snippet action()}<Button variant="secondary" href={routes.landing}>
           Done
@@ -111,9 +127,9 @@
     <div class="stack">
       <h1 class="text-h2">Release milestone</h1>
       <p class="small">
-        Release the payment when the work is done. {first} receives {formatMoney(
+        Release the payment when the work is done. {first} receives {about}{formatMoney(
           liquid,
-        )} liquid · {formatMoney(savings)} goes to savings.
+        )} liquid · {about}{formatMoney(savings)} goes to savings.
       </p>
       <InvoiceSummary invoice={pay.invoice} label="Held safely" />
       <ReleasePanel store={rel} onrelease={() => (confirmOpen = true)} />
@@ -127,10 +143,12 @@
   dismissible={rel.status !== "releasing"}
 >
   <p class="split">
-    {pay.invoice?.freelancerName} receives
+    {pay.invoice?.freelancerName} receives {about}
     <strong class="tabular">{formatMoney(liquid)}</strong>
-    USDC liquid and <strong class="tabular">{formatMoney(savings)}</strong> USDC
-    goes to their savings. This can’t be undone.
+    USDC liquid and {about}<strong class="tabular">{formatMoney(savings)}</strong> USDC
+    goes to their savings.
+    {#if accrued > 0}This includes an estimated {formatMoney(accrued, 4)} USDC of yield ({DEMO_APY_LABEL}).{/if}
+    This can’t be undone.
   </p>
   {#snippet actions()}
     <Button
