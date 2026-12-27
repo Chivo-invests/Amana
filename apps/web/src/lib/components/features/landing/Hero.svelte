@@ -14,7 +14,7 @@
         <Button size="lg" variant="secondary" href="#how-it-works">How it works</Button>
       </div>
     </div>
-    <div class="art"><Illustration name="landing-globe" /></div>
+    <div class="art"><Illustration name="landing-hero" /></div>
   </div>
 </section>
 
