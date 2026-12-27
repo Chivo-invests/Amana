@@ -105,7 +105,7 @@ export async function submitWithdrawal(amount: number, mock?: MockMode): Promise
 }
 
 /** After a live withdraw, wait until on-chain principal reflects the debit (or timeout). */
-export async function settleWithdrawal(expectedMaxPrincipal?: number): Promise<void> {
+export async function settleWithdrawal(previousPrincipal?: number): Promise<void> {
   if (!useLive()) {
     await wait(2200);
     return;
@@ -118,7 +118,8 @@ export async function settleWithdrawal(expectedMaxPrincipal?: number): Promise<v
       const bal = await getSavings(freelancer);
       const principal =
         bal?.principal != null ? fromContractAmount(bal.principal) : 0;
-      if (expectedMaxPrincipal == null || principal <= expectedMaxPrincipal + 1e-7) {
+      // Accrued yield is added during a withdrawal, so look for any change, not an exact figure.
+      if (previousPrincipal == null || Math.abs(principal - previousPrincipal) > 1e-7) {
         return;
       }
     } catch {

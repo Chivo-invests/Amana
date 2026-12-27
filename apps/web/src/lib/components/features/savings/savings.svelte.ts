@@ -31,8 +31,7 @@ export class SavingsStore {
     try {
       await submitWithdrawal(amount, mock);
       this.withdrawal = 'pending';
-      const target = Math.max(0, this.summary.principal - amount);
-      await settleWithdrawal(target);
+      await settleWithdrawal(this.summary.principal);
 
       // Prefer authoritative on-chain read when live
       try {
