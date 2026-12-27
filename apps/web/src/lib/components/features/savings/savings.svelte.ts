@@ -31,14 +31,35 @@ export class SavingsStore {
     try {
       await submitWithdrawal(amount, mock);
       this.withdrawal = 'pending';
-      await settleWithdrawal();
-      this.summary = { ...this.summary, principal: Math.max(0, this.summary.principal - amount) };
-      this.movements = [{ id: `w-${Date.now()}`, kind: 'withdrawal', amount: -amount, at: new Date().toISOString() }, ...this.movements];
-      return true;
-    } catch {
-      return false;
+      const target = Math.max(0, this.summary.principal - amount);
+      await settleWithdrawal(target);
+
+      // Prefer authoritative on-chain read when live
+      try {
+        const data = await fetchSavings(mock);
+        this.summary = data.summary;
+        this.movements = data.movements;
+      } catch {
+        this.summary = {
+          ...this.summary,
+          principal: Math.max(0, this.summary.principal - amount),
+          };
+          this.movements = [
+            {
+              id: `w-${Date.now()}`,
+              kind: 'withdrawal',
+              amount: -amount,
+              at: new Date().toISOString(),
+            },
+            ...this.movements,
+          ];
+        }
+        return true;
+    } catch (e) {
+        console.error('[withdraw]', e);
+        return false;
     } finally {
-      this.withdrawal = 'idle';
+        this.withdrawal = 'idle';
     }
   }
 }

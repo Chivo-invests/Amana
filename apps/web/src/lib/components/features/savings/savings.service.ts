@@ -86,10 +86,30 @@ export async function submitWithdrawal(amount: number, mock?: MockMode): Promise
     return;
   }
 
-  const freelancer = await getFreelancerAddress();
+  const freelancer = await getFreelancerAddress({ prompt: true });
   await withdrawSavingsOnChain(freelancer, toContractAmount(amount));
 }
 
-export async function settleWithdrawal(): Promise<void> {
-  if (!useLive()) await wait(2200);
+/** After a live withdraw, wait until on-chain principal reflects the debit (or timeout). */
+export async function settleWithdrawal(expectedMaxPrincipal?: number): Promise<void> {
+  if (!useLive()) {
+    await wait(2200);
+    return;
+  }
+
+  const freelancer = await getFreelancerAddress();
+  for (let i = 0; i < 15; i++) {
+    await wait(1500);
+    try {
+      const bal = await getSavings(freelancer);
+      const principal =
+        bal?.principal != null ? fromContractAmount(bal.principal) : 0;
+      if (expectedMaxPrincipal == null || principal <= expectedMaxPrincipal + 1e-7) {
+        return;
+      }
+    } catch {
+      /* keep polling */
+    }
+  }
+  // Don't throw — indexer/UI can still refresh; chain may have committed
 }

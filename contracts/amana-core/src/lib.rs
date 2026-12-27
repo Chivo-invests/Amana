@@ -87,13 +87,16 @@ fn execute_release(env: &Env, mut invoice: Invoice) -> Result<(), Error> {
     let now = env.ledger().timestamp();
     let pos = storage::get_invoice_yield(env, invoice.id);
 
-    // Redeem full yield position (mock 1:1)
     let principal = invoice.amount;
-    let shares = pos.as_ref().map(|p| p.shares).unwrap_or(principal);
+    let pos = storage::get_invoice_yield(env, invoice.id);
     let owner = env.current_contract_address();
-    let redeemed = MockYieldAdapter::redeem(env, &owner, shares);
 
-    // Prefer redeemed amount; fall back to original if mock returned 0
+    // Prefer live mock balance (principal + accrued); fall back to shares / principal
+    let shares = pos.as_ref().map(|p| p.shares).unwrap_or(principal);
+    let live = MockYieldAdapter::balance(env, &owner);
+    let to_redeem = if live > 0 { live } else { shares };
+
+    let redeemed = MockYieldAdapter::redeem(env, &owner, to_redeem);
     let total = if redeemed > 0 { redeemed } else { principal };
 
     let (liquid, savings) = split_amount(total, invoice.save_bps);
@@ -497,6 +500,18 @@ impl AmanaCore {
     /// Resolve muxed_id → invoice_id (useful for deposit routers).
     pub fn get_invoice_id_by_muxed(env: Env, muxed_id: u64) -> Option<u64> {
         storage::get_invoice_id_by_muxed(&env, muxed_id)
+    }
+
+    /// Estimated accrued yield for the contract’s mock position (demo).
+    /// Returns 0 if no position / 1:1 legacy.
+    pub fn get_mock_accrued(env: Env) -> i128 {
+        let owner = env.current_contract_address();
+        crate::yield_adapter::mock_accrued(&env, &owner)
+    }
+
+    /// Underlying value of mock position (principal + accrued) for `owner`.
+    pub fn get_yield_balance(env: Env, owner: Address) -> i128 {
+        MockYieldAdapter::balance(&env, &owner)
     }
 
     // -----------------------------------------------------------------------

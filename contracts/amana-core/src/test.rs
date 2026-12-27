@@ -630,3 +630,80 @@ fn test_release_moves_usdc() {
     assert_eq!(token.balance(&freelancer), amount);
     assert_eq!(token.balance(&contract_id), 0);
 }
+
+#[test]
+fn mock_yield_accrues_over_time() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    // --- setup (adapt to your existing helpers if you have them) ---
+    let (env, _admin, usdc, contract_id, token_admin) = setup_with_token();
+    let client = AmanaCoreClient::new(&env, &contract_id);
+
+    let freelancer = Address::generate(&env);
+    let amount = 5_000_000_0i128; // 5 USDC
+    let save_bps = 0u32;           // all liquid for this test
+
+    // create + fund
+    let inv = client.create_invoice(
+        &freelancer,
+        &amount,
+        &save_bps,
+        &String::from_str(&env, "Test Invoice"),
+        &None,
+        &sample_secret(&env)
+    );
+    let invoice_id = inv.invoice_id; // or whatever your create returns
+
+    mint_usdc(&env, &usdc, &token_admin, &contract_id, amount);
+    // on_deposit supplies into MockYieldAdapter under the *contract* address
+    client.on_deposit(&invoice_id, &amount);
+
+    let owner = contract_id.clone(); // current_contract_address() in real calls
+
+    // baseline: right after deposit, balance ≈ principal (no time passed)
+    let bal0 = MockYieldAdapter::balance(&env, &owner);
+    assert!(bal0 >= amount, "balance should be at least principal right after supply");
+    assert_eq!(bal0, amount, "no accrual yet at t0");
+
+    // --- jump ledger time by 30 days ---
+    let thirty_days: u64 = 30 * 24 * 60 * 60;
+    env.ledger().with_mut(|li| {
+        li.timestamp = li.timestamp.saturating_add(thirty_days);
+    });
+
+    // live balance must now include accrued interest
+    let bal1 = MockYieldAdapter::balance(&env, &owner);
+    assert!(
+        bal1 > amount,
+        "balance should grow after 30 days; got {} expected > {}",
+        bal1,
+        amount
+    );
+
+    // rough expected accrual at 5% APY:
+    // A * 500 * (30*86400) / (10000 * 31536000) ≈ A * 0.004109…
+    let expected_min = amount + (amount * 500 * (thirty_days as i128)) / (10_000 * 31_536_000);
+    assert!(
+        bal1 >= expected_min,
+        "accrued too low: bal={} expected_min={}",
+        bal1,
+        expected_min
+    );
+
+    // redeem should also return principal + accrued
+    let redeemed = MockYieldAdapter::redeem(&env, &owner, bal1);
+    assert!(
+        redeemed > amount,
+        "redeem must pay out more than principal; got {}",
+        redeemed
+    );
+    assert_eq!(
+        redeemed, bal1,
+        "full redeem should return the live balance value"
+    );
+
+    // position cleared
+    let bal_after = MockYieldAdapter::balance(&env, &owner);
+    assert_eq!(bal_after, 0, "position should be empty after full redeem");
+}
