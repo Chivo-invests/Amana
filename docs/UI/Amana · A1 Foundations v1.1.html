@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Amana · A1 Foundations v1.1</title>
+<meta name="claude:search" content="Visual foundations style tile for Amana, a freelance invoicing and escrow app. Shows colour tokens, computed contrast checks including button states, typography in Outfit, spacing, radii, shadows, status badges, icons, logo lockups and motion tokens. Looks like a design-system style guide.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root{--p50:#F0FDFA;--p500:#14B8A6;--p600:#0F766E;--p700:#115E59;--p900:#134E4A;
+--n50:#FAFAFA;--n100:#F5F5F5;--n300:#D4D4D4;--n500:#737373;--n700:#404040;--n950:#0A0A0A;
+--s50:#F0FDF4;--s600:#16A34A;--s700:#15803D;--y500:#10B981;--y700:#047857;--mbg:#ECFDF5;
+--w50:#FEFCE8;--w500:#EAB308;--w700:#A16207;--e50:#FEF2F2;--e600:#DC2626;--e700:#B91C1C;
+--i50:#EFF6FF;--i500:#3B82F6;--i700:#1D4ED8;--surface:#fff;
+--r-btn:12px;--r-in:10px;--r-card:16px;--r-modal:20px;
+--sh-card:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);--sh-raised:0 10px 25px rgba(0,0,0,.08);
+--ease:cubic-bezier(.2,0,0,1);--fast:150ms;--base:250ms;
+--font:Outfit,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--n50);color:var(--n950);font:400 16px/1.5 var(--font)}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 80px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0 24px}
+header.top svg{height:32px;width:auto}
+.tag{margin-left:auto;font-size:13px;font-weight:500;color:var(--n500)}
+h1{font-size:30px;line-height:1.2;letter-spacing:-.01em;margin:0 0 8px;font-weight:700}
+h2{font-size:24px;line-height:1.25;letter-spacing:-.005em;margin:48px 0 8px;font-weight:600}
+h3{font-size:20px;line-height:1.3;margin:24px 0 8px;font-weight:600}
+p.lead{color:var(--n700);max-width:720px;margin:0 0 16px}
+.sub{font-size:14px;color:var(--n500)}
+.card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--sh-card);padding:20px;border:1px solid var(--n100)}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.sw{border-radius:12px;overflow:hidden;background:var(--surface);border:1px solid var(--n300);font-size:13px}
+.sw .c{height:64px}.sw .m{padding:8px 10px;line-height:1.35}.sw b{display:block;font-weight:600;font-size:13px}
+.sw code{color:var(--n500)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--n100);vertical-align:middle}
+th{font-size:13px;font-weight:500;color:var(--n500);letter-spacing:.01em}
+.ok,.no{font-size:12px;font-weight:600;border-radius:9999px;padding:2px 10px;white-space:nowrap}
+.ok{background:var(--s50);color:var(--s700)}.no{background:var(--w50);color:var(--w700)}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:4px 12px 4px 8px;font-size:13px;font-weight:500;line-height:1.4}
+.b-Created{background:var(--n100);color:var(--n700)}.b-Funded{background:var(--p50);color:var(--p700)}
+.b-Released{background:var(--s50);color:var(--s700)}.b-Cancelled{background:var(--e50);color:var(--e700)}
+.yield{display:inline-flex;background:var(--mbg);color:var(--y700);border-radius:9999px;padding:4px 12px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.money{font-variant-numeric:tabular-nums;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{font:600 16px var(--font);min-height:44px;padding:0 20px;border-radius:var(--r-btn);border:1px solid transparent;cursor:pointer;transition:background var(--fast) var(--ease),opacity var(--fast) var(--ease)}
+.btn:active{opacity:.85;transform:scale(.99)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--p600);outline-offset:2px}
+.bp{background:var(--p600);color:#fff}.bp:hover,.bp.h{background:var(--p700)}.bp:active,.bp.a{background:var(--p900)}
+.bp.f{outline:2px solid var(--p600);outline-offset:2px}
+.bp:disabled{background:var(--n100);color:var(--n500);cursor:not-allowed}
+.bs{background:#fff;color:var(--p600);border-color:var(--n300)}.bg{background:transparent;color:var(--p600)}
+.bd{background:#fff;color:var(--e600);border-color:var(--e600)}
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}
+.states div{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.field{display:flex;flex-direction:column;gap:6px;max-width:320px;font-size:13px;font-weight:500;color:var(--n700)}
+input{font:400 16px var(--font);min-height:44px;padding:0 14px;border:1px solid var(--n300);border-radius:var(--r-in);background:#fff}
+.type div{display:flex;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid var(--n100)}
+.type span.k{width:150px;flex:none;font-size:13px;color:var(--n500);font-weight:500}
+.sp{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.sp i{display:block;background:var(--p500);border-radius:2px}.sp div{text-align:center;font-size:12px;color:var(--n500)}
+.shape{width:120px;height:80px;background:#fff;border:1px solid var(--n100);display:grid;place-items:center;font-size:12px;color:var(--n500)}
+.ic{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--n700);width:96px}
+.sk{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--n100),var(--n50),var(--n100));background-size:200% 100%;animation:sh 1.6s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.lock{display:flex;align-items:center;justify-content:center;border-radius:var(--r-card);padding:32px 40px;border:1px solid var(--n100);flex:1 1 280px;min-height:140px}
+.lock svg{height:48px;width:auto;max-width:100%}
+.lw{background:#fff;color:var(--p900)}.lp{background:var(--p600);border-color:var(--p600);color:#fff}
+.mt{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+.track{position:relative;height:40px;background:var(--n100);border-radius:10px;margin-top:8px;overflow:hidden}
+.dot{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:9999px;background:var(--p600)}
+.dot.go{transform:translateX(var(--d))}
+.dot.fast{transition:transform var(--fast) var(--ease)}.dot.base{transition:transform var(--base) var(--ease)}
+.tokens{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px}
+.tokens div{background:var(--p50);color:var(--p900);border-radius:12px;padding:10px 14px;font-size:14px}
+.tokens b{display:block;font-size:13px;font-weight:500;color:var(--p700)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.dot{transition:opacity 150ms!important;transform:none!important}.dot.go{opacity:.4}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<g id="wm" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="butt" stroke-linejoin="round" transform="translate(78 -13.6) scale(1.6)"><circle cx="9" cy="29" r="9"/><path d="M18 17.5V40M27 17.5V40M27 26C27 20 31 17 35 17C40 17 42 21 42 26V40M42 26C42 20 46 17 50 17C55 17 57 21 57 26V40"/><circle cx="71" cy="29" r="9"/><path d="M80 17.5V40M91 17.5V40M91 26C91 20 95 17 99 17C104 17 106 21 106 26V40"/><circle cx="123" cy="29" r="9"/><path d="M132 17.5V40"/></g>
+<g id="mk" stroke-linejoin="round" stroke-width="1.6"><polygon points="32,6 41,24 23,24" fill="#10B981" stroke="#10B981"/><polygon points="21,28 43,28 49,40 15,40" fill="#14B8A6" stroke="#14B8A6"/><polygon points="13,44 51,44 58,58 39,58 39,52 25,52 25,58 6,58" fill="#115E59" stroke="#115E59"/></g>
+<g id="mkw" stroke-linejoin="round" stroke-width="1.6" fill="#fff" stroke="#fff"><polygon points="32,6 41,24 23,24"/><polygon points="21,28 43,28 49,40 15,40"/><polygon points="13,44 51,44 58,58 39,58 39,52 25,52 25,58 6,58"/></g>
+</defs></svg>
+
+<div class="wrap">
+<header class="top">
+  <svg viewBox="0 0 300 64" role="img" aria-label="Amana" style="color:#134E4A"><use href="#mk"/><use href="#wm"/></svg>
+  <span class="tag">A1 · Foundations v1.1 · D1–D8 locked · D9 proposed</span>
+</header>
+<h1>Visual foundations</h1>
+<p class="lead">The single visual reference for every Amana screen. Ratios are computed live from the hex values. This version closes the three A1 follow-ups: button states under D9, the locked logo lockups, and a motion-tokens panel. It also moves the type to Outfit and the logo to the locked “Layer A” mark, as UI-DESIGN-SPEC v1.1 and LOGO-SPEC require.</p>
+
+<h2>1 · Colour</h2>
+<p class="lead">Teal is the only strong brand colour. Spec colours are unchanged; darker <code>-700</code> variants carry small text.</p>
+<div id="colours"></div>
+
+<h2>2 · Contrast checks</h2>
+<p class="lead">Text needs 4.5:1. Colours marked “fill only” stay out of text. The last four rows cover the D9 button states.</p>
+<div class="card scroll"><table id="contrast"><thead><tr><th>Pairing</th><th>Foreground</th><th>Background</th><th>Ratio</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+
+<h2>3 · Buttons and D9 states</h2>
+<p class="lead">Proposed D9: primary buttons go primary-600 at rest, primary-700 on hover and primary-900 when pressed. White on primary-500 measures 2.49:1, so the spec’s hover fill is rejected. Awaiting the Design Lead’s ruling.</p>
+<div class="card">
+  <div class="states">
+    <div><span class="sub">Rest · primary-600</span><button class="btn bp">Create invoice</button></div>
+    <div><span class="sub">Hover · primary-700</span><button class="btn bp h">Create invoice</button></div>
+    <div><span class="sub">Pressed · primary-900</span><button class="btn bp a">Create invoice</button></div>
+    <div><span class="sub">Focus · 2 px ring, 2 px gap</span><button class="btn bp f">Create invoice</button></div>
+    <div><span class="sub">Disabled</span><button class="btn bp" disabled>Create invoice</button></div>
+  </div>
+  <div class="row" style="margin-top:24px"><button class="btn bp">Create invoice</button><button class="btn bs">Copy link</button><button class="btn bg">Cancel</button><button class="btn bd">Cancel invoice</button></div>
+  <div class="row" style="margin-top:20px;align-items:flex-end">
+    <label class="field">Amount<input value="1,000.00" inputmode="decimal" class="money"></label>
+    <div style="width:240px"><div class="sub" style="margin-bottom:8px">Skeleton loader</div><div class="sk"></div><div class="sk" style="width:60%;margin-top:8px"></div></div>
+  </div>
+  <p class="sub" style="margin:16px 0 0">The live buttons use the same states: hover them, press them, or tab to them.</p>
+</div>
+
+<h2>4 · Status badges</h2>
+<p class="lead">Each badge pairs colour, icon and label. Colour never carries meaning alone.</p>
+<div class="card row" id="badges"></div>
+
+<h2>5 · Typography</h2>
+<p class="lead">Outfit throughout, weights 400, 500, 600 and 700. Self-hosted WOFF2 with <code>font-display: swap</code> in the product; this tile loads it from Google Fonts for review only.</p>
+<div class="card type">
+  <div><span class="k">Display · 48/700</span><span style="font-size:48px;line-height:1.15;font-weight:700;letter-spacing:-.01em">Earn while you work</span></div>
+  <div><span class="k">H1 · 30/700</span><span style="font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.01em">Get paid across borders</span></div>
+  <div><span class="k">H2 · 24/600</span><span style="font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.005em">Recent invoices</span></div>
+  <div><span class="k">H3 · 20/600</span><span style="font-size:20px;line-height:1.3;font-weight:600">Savings snapshot</span></div>
+  <div><span class="k">Body · 16/400</span><span>Your money is earning while you work. A single-storey “a” reads a little slower in long paragraphs, so check this copy size on a phone.</span></div>
+  <div><span class="k">Body small · 14/400</span><span style="font-size:14px;line-height:1.45">Last updated 5 Dec 2026, 14:20</span></div>
+  <div><span class="k">Label · 13/500</span><span style="font-size:13px;font-weight:500;letter-spacing:.01em;color:var(--n500)">Save ratio</span></div>
+</div>
+<h3>Money display</h3>
+<div class="card row" style="gap:32px">
+  <div><div class="sub">Liquid balance</div><span class="money" style="font-size:32px;line-height:1.2">1,240.50</span> <span class="sub">USDC</span></div>
+  <div><div class="sub">Savings</div><span class="money" style="font-size:32px;line-height:1.2">860.00</span> <span class="sub">USDC</span><div style="margin-top:6px"><span class="yield">+14.2731 USDC earned</span></div></div>
+  <div><div class="sub">Tabular digits must align</div><div class="money" style="font-size:20px">1,111.11<br>8,888.88</div></div>
+</div>
+<p class="sub" style="margin-top:8px">Open check from the spec: confirm in the real font file that Outfit’s digits have a tabular-figures feature. If the two lines above do not align in your font file, tell the Design Lead before any money screen is built.</p>
+
+<h2>6 · Spacing, radius, depth</h2>
+<div class="card"><div class="sp" id="spacing"></div></div>
+<h3>Radius and shadow</h3>
+<div class="card row" style="gap:24px">
+  <div class="shape" style="border-radius:10px">Input 10</div>
+  <div class="shape" style="border-radius:12px">Button 12</div>
+  <div class="shape" style="border-radius:16px;box-shadow:var(--sh-card)">Card 16 · soft</div>
+  <div class="shape" style="border-radius:20px;box-shadow:var(--sh-raised)">Modal 20 · raised</div>
+  <div class="shape" style="border-radius:9999px">Pill</div>
+</div>
+
+<h2>7 · Motion tokens</h2>
+<p class="lead">One easing curve for everything. Two durations, plus a few set values for loops and holds. Under reduced motion, movement becomes an opacity change of 150 ms or less and loops stop.</p>
+<div class="tokens">
+  <div><b>Easing</b><code>cubic-bezier(0.2, 0, 0, 1)</code></div>
+  <div><b>Fast</b>150 ms</div>
+  <div><b>Base</b>250 ms</div>
+  <div><b>Skeleton, processing loops</b>1.6 s</div>
+  <div><b>Loading button spinner</b>1 s linear</div>
+</div>
+<div class="mt">
+  <div class="card">
+    <div class="sub">Easing curve</div>
+    <svg viewBox="0 0 120 120" width="160" height="160" role="img" aria-label="Plot of cubic-bezier 0.2, 0, 0, 1: fast start, long gentle finish" style="display:block;margin-top:8px">
+      <rect x="10" y="10" width="100" height="100" fill="#FAFAFA" stroke="#D4D4D4"/>
+      <path d="M10 110 C30 110 10 10 110 10" fill="none" stroke="#0F766E" stroke-width="2.5"/>
+      <circle cx="10" cy="110" r="3" fill="#0F766E"/><circle cx="110" cy="10" r="3" fill="#0F766E"/>
+    </svg>
+    <p class="sub" style="margin:8px 0 0">Moves quickly, then settles. Never overshoots.</p>
+  </div>
+  <div class="card">
+    <div class="sub">Compare durations (user-triggered)</div>
+    <div class="track" id="t1"><div class="dot fast"></div></div>
+    <div class="track" id="t2"><div class="dot base"></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn bs" id="play">Play fast and base</button><span class="sub">Top 150 ms · bottom 250 ms</span></div>
+  </div>
+</div>
+<div class="card scroll" style="margin-top:16px"><table id="motion"><thead><tr><th>Motion</th><th>Duration</th><th>What moves</th><th>Reduced motion</th></tr></thead><tbody></tbody></table></div>
+<p class="sub" style="margin-top:8px">Never: bounce, shake, confetti, parallax, or auto-playing loops outside this table.</p>
+
+<h2>8 · Icons</h2>
+<p class="lead">Lucide at 1.5–2 px stroke, sizes 16, 20 and 24. The final build uses <code>@lucide/svelte</code>. Glyphs below preview the set.</p>
+<div class="card row" id="icons" style="gap:20px"></div>
+
+<h2>9 · Logo lockups</h2>
+<p class="lead">The locked “Layer A” mark with the lowercase wordmark, drawn as paths. Never retype the wordmark, recolour layers or add effects. Use the white version on teal. Minimum size: mark 16 px, full logo 96 px wide.</p>
+<div class="row" style="align-items:stretch">
+  <div class="lock lw"><svg viewBox="0 0 300 64" role="img" aria-label="Amana logo, primary on white"><use href="#mk"/><use href="#wm"/></svg></div>
+  <div class="lock lp"><svg viewBox="0 0 300 64" role="img" aria-label="Amana logo, white on primary-600"><use href="#mkw"/><use href="#wm"/></svg></div>
+</div>
+<p class="sub" style="margin-top:8px">Left: <code>amana-logo.svg</code> on white. Right: <code>amana-logo-white.svg</code> on primary-600. The on-dark file is for the landing hero, social images and the app icon only.</p>
+</div>
+
+<script>
+const I={
+ 'circle-dashed':'<circle cx="12" cy="12" r="10" stroke-dasharray="3.1 3.1"/>',
+ 'lock':'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+ 'circle-check':'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+ 'circle-x':'<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+ 'copy':'<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+ 'check':'<path d="M20 6 9 17l-5-5"/>',
+ 'trending-up':'<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>',
+ 'shield-check':'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'};
+const ico=(n,s=20,w=1.75)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const G=[
+['Brand',[['primary-50','#F0FDFA','Soft backgrounds, selected'],['primary-500','#14B8A6','Icons, decorative fills'],['primary-600','#0F766E','Buttons, links, focus'],['primary-700','#115E59','Hover state, badge text'],['primary-900','#134E4A','Pressed state, heavy text on tint']]],
+['Neutral',[['neutral-50','#FAFAFA','Page background'],['neutral-100','#F5F5F5','Subtle fills'],['neutral-300','#D4D4D4','Borders'],['neutral-500','#737373','Labels'],['neutral-700','#404040','Secondary text'],['neutral-950','#0A0A0A','Primary text']]],
+['Money and success',[['yield-500','#10B981','Fills and icons only'],['yield-700','#047857','All yield text'],['money-bg','#ECFDF5','Balance panels'],['success-50','#F0FDF4','Released badge'],['success-600','#16A34A','Fills and icons'],['success-700','#15803D','Success text']]],
+['Attention and status',[['warning-50','#FEFCE8','Warning fill'],['warning-500','#EAB308','Fills and icons'],['warning-700','#A16207','Warning text'],['error-50','#FEF2F2','Error fill'],['error-600','#DC2626','Errors, borders'],['error-700','#B91C1C','Cancelled text'],['info-50','#EFF6FF','Info fill'],['info-500','#3B82F6','Icons only'],['info-700','#1D4ED8','Info text']]]];
+document.getElementById('colours').innerHTML=G.map(([t,l])=>`<h3>${t}</h3><div class="grid">${l.map(([n,h,u])=>`<div class="sw"><div class="c" style="background:${h}"></div><div class="m"><b>${n}</b><code>${h}</code><div class="sub">${u}</div></div></div>`).join('')}</div>`).join('');
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const cr=(a,b)=>{const[x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)};
+const T=[['Primary link or button text','#0F766E','#FFFFFF',1],['Button label, rest (white on primary-600)','#FFFFFF','#0F766E',1],['Button label, hover (D9: primary-700)','#FFFFFF','#115E59',1],['Button label, pressed (D9: primary-900)','#FFFFFF','#134E4A',1],['Secondary text','#404040','#F5F5F5',1],['Label text on white','#737373','#FFFFFF',1],['Label text on page','#737373','#FAFAFA',1],['Funded badge','#115E59','#F0FDFA',1],['Released badge','#15803D','#F0FDF4',1],['Cancelled badge','#B91C1C','#FEF2F2',1],['Yield text on white','#047857','#FFFFFF',1],['Yield badge','#047857','#ECFDF5',1],['Warning text','#A16207','#FEFCE8',1],['Error text','#DC2626','#FFFFFF',1],['Info text','#1D4ED8','#EFF6FF',1],['White on primary-500 (spec hover, rejected)','#FFFFFF','#14B8A6',0],['yield-500 on white','#10B981','#FFFFFF',0],['success-600 on white','#16A34A','#FFFFFF',0],['warning-500 on white','#EAB308','#FFFFFF',0],['primary-500 on white','#14B8A6','#FFFFFF',0]];
+document.querySelector('#contrast tbody').innerHTML=T.map(([n,f,b,txt])=>{const r=cr(f,b);const pass=txt?r>=4.5:false;return `<tr><td>${n}</td><td><code>${f}</code></td><td><code>${b}</code></td><td class="money">${r.toFixed(2)}:1</td><td><span class="${pass?'ok':'no'}">${txt?(pass?'Pass · text':'Fail'):'Fill or icon only'}</span></td></tr>`}).join('');
+const ic={Created:'circle-dashed',Funded:'lock',Released:'circle-check',Cancelled:'circle-x'};
+document.getElementById('badges').innerHTML=Object.keys(ic).map(s=>`<span class="badge b-${s}">${ico(ic[s],16,2)}${s}</span>`).join('')+'<span class="yield">+2.1840 USDC earned</span>';
+document.getElementById('spacing').innerHTML=[4,8,12,16,20,24,32,40,48,64,80,96].map(n=>`<div><i style="width:${n}px;height:${n}px"></i>${n}</div>`).join('');
+document.getElementById('icons').innerHTML=Object.keys(I).map(n=>`<div class="ic">${ico(n,24)}${n}</div>`).join('');
+const M=[['Press','150 ms','Opacity to 85%, scale to 99%','Opacity only'],['Hover','150 ms','Background colour','Same'],['Status change','250 ms','Badge colour and icon cross-fade','Same'],['Toast','In 250 ms, out 150 ms','Fade with 8 px rise; stays 4.5 s','Fade only'],['Modal','250 ms','Scrim fades; panel fades with 8 px rise','Fade only'],['Sheet (mobile)','250 ms','Slides up from the bottom, no overshoot','Fade only'],['Skeleton','1.6 s loop','Slow shimmer, neutral-100 to neutral-50','Static'],['Copy','150 ms, holds 2 s','Icon cross-fades copy to check','Same'],['Slider split','150 ms','Numbers and split bar update live','No easing'],['Yield tick','250 ms, at most every 5 s','Last two digits cross-fade','Instant swap'],['Success moment','300 ms + 150 ms stagger','Check strokes in, then next-step text fades in','Static check'],['Processing','1.6 s loop','Current step dot pulses 100% to 60%','Static'],['Loading button','1 s linear loop','Spinner replaces icon, label stays','Static icon'],['Tab change','150 ms','Selected background and list content fade','Same'],['Page change','150 ms','Content cross-fade, no slide','None']];
+document.querySelector('#motion tbody').innerHTML=M.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+const play=document.getElementById('play');
+play.onclick=()=>{const d=document.querySelectorAll('.dot');const w=document.getElementById('t1').clientWidth-40;d.forEach(x=>{x.style.setProperty('--d',w+'px');x.classList.toggle('go')})};
+</script>
+</body>
+</html>
