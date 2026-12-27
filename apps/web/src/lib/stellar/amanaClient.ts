@@ -286,8 +286,31 @@ export async function cancelInvoiceOnChain(invoiceId: number | bigint) {
 
 export async function withdrawSavingsOnChain(freelancer: string, amount: bigint) {
   const kit = getKit();
-  await getFreelancerAddress();
-  await kit.executeAndSubmit(CORE_ID, 'withdraw_savings', [freelancer, amount]);
+  // Ensure Passkey session is the same address as `freelancer`
+  const session = await getFreelancerAddress({ prompt: true });
+  if (session !== freelancer) {
+    throw new Error('Connected Passkey does not match savings owner');
+  }
+  if (amount <= 0n) throw new Error('Amount must be positive');
+
+  const args = [
+    nativeToScVal(freelancer, { type: 'address' }),
+    nativeToScVal(amount, { type: 'i128' }),
+  ];
+
+  const result = await kit.executeAndSubmit(CORE_ID, 'withdraw_savings', args);
+  const any = result as any;
+  if (any?.success === false) {
+    throw new Error(
+      String(
+        any.error?.message ||
+          any.error?.contractErrorName ||
+          any.error?.code ||
+          'withdraw_savings failed'
+      )
+    );
+  }
+  return any;
 }
 
 /** Secret path is permissionless — submitted by the relayer, not Passkey. */
