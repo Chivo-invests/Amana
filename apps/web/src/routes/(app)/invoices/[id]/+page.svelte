@@ -6,6 +6,8 @@
   import { Button, Card, EmptyState, ErrorState, Modal, Skeleton, toast } from '$lib/components/ui';
   import { AmountCard, InvoiceActions, InvoiceHeaderCard, InvoiceHistory, PaymentCard, YieldPanel, cancelInvoice, loadInvoice } from '$lib/components/features/invoices';
   import type { InvoiceDetail } from '$lib/components/features/invoices';
+  import { useClock } from '$lib/utils/clock.svelte';
+  import { estimateYield } from '$lib/utils/yield';
   import { routes } from '$lib/config/navigation';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 
@@ -13,6 +15,10 @@
   let invoice = $state<InvoiceDetail | null>(null);
   let confirming = $state(false);
   let cancelling = $state(false);
+  const clock = useClock();
+  const accrued = $derived(
+    invoice?.status === 'Funded' ? estimateYield(invoice.amount, invoice.fundedAt, clock.now) : 0
+  );
   const simulate = () => (dev ? page.url.searchParams.get('state') : null);
 
   async function load() {
@@ -59,7 +65,7 @@
       <InvoiceHeaderCard {invoice} />
       <div class="actions-narrow"><InvoiceActions {invoice} oncancel={() => (confirming = true)} /></div>
       <AmountCard {invoice} />
-      {#if invoice.status === 'Funded' && invoice.accruedYield}<YieldPanel accrued={invoice.accruedYield} />{/if}
+      {#if accrued > 0}<YieldPanel {accrued} />{/if}
       <div class="pay-narrow">{#if invoice.status === 'Created' || invoice.status === 'Funded'}<PaymentCard {invoice} />{/if}</div>
       <InvoiceHistory {invoice} />
     </div>

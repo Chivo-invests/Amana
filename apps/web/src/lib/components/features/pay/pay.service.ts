@@ -33,6 +33,8 @@ export interface PublicInvoice {
   status: InvoiceStatus;
   freelancerName: string;
   description?: string;
+  /** ISO. Used to estimate yield at release. */
+  fundedAt?: string;
 }
 
 /** Dev-only switches: ?mock=slow | error | invalid | paid | wrong-network | low-balance | pay-error | secret-error | unpaid */
@@ -251,7 +253,8 @@ function toPublicInvoice(
       typeof (raw as { freelancer?: string }).freelancer === 'string'
         ? `${(raw as { freelancer: string }).freelancer.slice(0, 4)}…${(raw as { freelancer: string }).freelancer.slice(-4)}`
         : 'Freelancer',
-    description: mapped.description
+    description: mapped.description,
+    fundedAt: mapped.fundedAt
   };
 }
 
@@ -281,7 +284,8 @@ export async function fetchPublicInvoice(
         saveRatio: 20,
         status,
         freelancerName: 'Adaeze Okafor',
-        description: 'Brand identity — milestone 2'
+        description: 'Brand identity — milestone 2',
+        fundedAt: status === 'Created' ? undefined : new Date(Date.now() - 30 * 86_400_000).toISOString()
       }
     };
   }

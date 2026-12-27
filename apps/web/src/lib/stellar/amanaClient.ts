@@ -129,6 +129,12 @@ export async function getSavings(freelancer: string): Promise<SavingsBalance | n
   return unwrapOption<SavingsBalance>(tx.result);
 }
 
+/** Underlying value (principal + accrued) of an owner's yield position, 7 decimals. */
+export async function getYieldBalance(owner: string): Promise<bigint> {
+  const tx = await viewClient().get_yield_balance({ owner });
+  return tx.result;
+}
+
 export async function getInvoiceIdByMuxed(muxedId: number | bigint): Promise<bigint | null> {
   const tx = await viewClient().get_invoice_id_by_muxed({ muxed_id: BigInt(muxedId) });
   return unwrapOption<bigint>(tx.result);

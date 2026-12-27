@@ -1,13 +1,14 @@
 <script lang="ts">
   import { YieldTick } from '$lib/components/features/dashboard';
+  import { DEMO_APY_LABEL } from '$lib/utils/yield';
   /** Funded only. A new value cross-fades in (Yield tick); feed it at most every 5 s and not while the tab is hidden. */
   let { accrued }: { accrued: number } = $props();
 </script>
 
 <section class="panel" aria-label="Yield accrued">
-  <span class="label">Yield accrued</span>
+  <span class="label">Estimated yield accrued</span>
   <YieldTick value={accrued} />
-  <p>Your client’s payment is earning while the work is in progress.</p>
+  <p>Your client’s payment is earning while the work is in progress. {DEMO_APY_LABEL}, for testnet demo only.</p>
 </section>
 
 <style>
