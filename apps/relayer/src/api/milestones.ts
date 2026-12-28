@@ -115,7 +115,7 @@ export async function submitMilestone(
 
   const urls = (body.deliverableUrls ?? [])
     .map((u) => String(u).trim())
-    .filter(Boolean)
+    .filter((u) => /^https?:\/\//i.test(u))
     .slice(0, 20);
 
   const [updated] = await db

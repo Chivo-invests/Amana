@@ -36,7 +36,21 @@
       ? "Keep the description to 80 characters or fewer"
       : undefined,
   );
-  const invalid = $derived(amount <= 0 || !!descError);
+  const hours = $derived(Number(draft.reviewWindowHours));
+  const hoursError = $derived(
+    draft.autoReleaseEnabled && !(Number.isInteger(hours) && hours >= 1 && hours <= 168)
+      ? "Enter a whole number from 1 to 168" : undefined,
+  );
+  const maxError = $derived(
+    draft.autoReleaseEnabled && draft.autoReleaseMaxUsd.trim() && !(parseAmount(draft.autoReleaseMaxUsd) > 0)
+      ? "Enter an amount above 0.00, or leave it empty" : undefined,
+  );
+  const needsMilestone = $derived(
+    draft.autoReleaseEnabled && !draft.milestones.some((m) => m.title.trim()),
+  );
+  const invalid = $derived(
+    amount <= 0 || !!descError || !!hoursError || !!maxError || needsMilestone,
+  );
 
   function addMilestone() {
     draft.milestones = [...draft.milestones, { title: "", description: "" }];
@@ -142,14 +156,17 @@
         label="Review window (hours)"
         bind:value={draft.reviewWindowHours}
         placeholder="24"
+        error={hoursError}
         disabled={submitting}
       />
       <Input
         label="Auto-release max (USDC, optional)"
         bind:value={draft.autoReleaseMaxUsd}
         placeholder="e.g. 500"
+        error={maxError}
         disabled={submitting}
       />
+      {#if needsMilestone}<p class="adv-body" role="alert">Add at least one milestone to use auto-release.</p>{/if}
     {/if}
   </section>
   <Button

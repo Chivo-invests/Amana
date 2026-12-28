@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { Button, Card, Input, toast } from '$lib/components/ui';
   import type { Milestone } from '$lib/types';
   import { indexer } from '$lib/indexer/client';
@@ -7,8 +8,18 @@
     invoiceId: string;
     /** Freelancer sees Mark delivered; public pay page / client sees Accept/Reject */
     role: 'freelancer' | 'client' | 'viewer';
+    /** Called whenever the list changes, so pages can react to submissions and auto-release. */
+    onchange?: (milestones: Milestone[]) => void;
   };
-  let { invoiceId, role }: Props = $props();
+  let { invoiceId, role, onchange }: Props = $props();
+
+  const LABELS: Record<Milestone['status'], string> = {
+    pending: 'Not delivered', submitted: 'Delivered, awaiting review', accepted: 'Accepted',
+    rejected: 'Changes requested', auto_released: 'Released by policy'
+  };
+  // Links are user-supplied: never turn javascript: or data: URLs into anchors.
+  const isWebLink = (u: string) => /^https?:\/\//i.test(u);
+  let failed = $state(false);
 
   let milestones = $state<Milestone[]>([]);
   let loading = $state(true);
@@ -17,18 +28,21 @@
 
   async function load() {
     loading = true;
+    failed = false;
     try {
       const res = await indexer.milestones(invoiceId);
       milestones = res.milestones;
+      onchange?.(milestones);
     } catch {
       milestones = [];
+      failed = true;
     } finally {
       loading = false;
     }
   }
   $effect(() => {
     void invoiceId;
-    load();
+    untrack(load);
   });
 
   async function submit(m: Milestone) {
@@ -37,10 +51,15 @@
       .split(/[\n,]/)
       .map((s) => s.trim())
       .filter(Boolean);
+    if (urls.some((u) => !isWebLink(u))) {
+      toast.error('Links must start with https:// or http://');
+      return;
+    }
     busyId = m.id;
     try {
       const { milestone } = await indexer.submitMilestone(m.id, urls);
       milestones = milestones.map((x) => (x.id === m.id ? milestone : x));
+      onchange?.(milestones);
       toast.success('Marked as delivered');
     } catch {
       toast.error('Could not submit deliverable');
@@ -54,6 +73,7 @@
     try {
       const { milestone } = await indexer.acceptMilestone(m.id);
       milestones = milestones.map((x) => (x.id === m.id ? milestone : x));
+      onchange?.(milestones);
       toast.success('Milestone accepted — release funds when ready');
     } catch {
       toast.error('Could not accept');
@@ -67,6 +87,7 @@
     try {
       const { milestone } = await indexer.rejectMilestone(m.id);
       milestones = milestones.map((x) => (x.id === m.id ? milestone : x));
+      onchange?.(milestones);
       toast.success('Milestone rejected');
     } catch {
       toast.error('Could not reject');
@@ -76,7 +97,12 @@
   }
 </script>
 
-{#if !loading && milestones.length > 0}
+{#if failed}
+  <Card padding="md">
+    <p class="desc" role="alert">We couldn’t load the milestones.</p>
+    <Button size="sm" variant="secondary" onclick={load}>Try again</Button>
+  </Card>
+{:else if !loading && milestones.length > 0}
   <Card padding="md">
     <h3 class="h">Milestones</h3>
     <ul class="list">
@@ -84,13 +110,13 @@
         <li class="item">
           <div class="top">
             <span class="title">{m.title}</span>
-            <span class="badge">{m.status}</span>
+            <span class="badge">{LABELS[m.status]}</span>
           </div>
           {#if m.description}<p class="desc">{m.description}</p>{/if}
           {#if m.deliverableUrls?.length}
             <ul class="urls">
               {#each m.deliverableUrls as u}
-                <li><a href={u} target="_blank" rel="noopener noreferrer">{u}</a></li>
+                <li>{#if isWebLink(u)}<a href={u} target="_blank" rel="noopener noreferrer">{u}</a>{:else}{u}{/if}</li>
               {/each}
             </ul>
           {/if}
@@ -126,8 +152,8 @@
   .item { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); }
   .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
   .title { font-weight: 500; }
-  .badge { font-size: 12px; text-transform: capitalize; color: var(--text-secondary); }
+  .badge { font-size: 12px; color: var(--text-secondary); }
   .desc { margin: 0; font-size: 14px; color: var(--text-secondary); }
-  .urls { margin: 0; padding-left: 18px; font-size: 13px; }
+  .urls { margin: 0; padding-left: 18px; font-size: 13px; word-break: break-all; }
   .row { display: flex; gap: 8px; }
 </style>
