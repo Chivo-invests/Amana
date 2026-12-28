@@ -5,6 +5,10 @@ import { logger } from './logger.js';
 import { startIndexer, stopIndexer } from './indexer/poller.js';
 import { closeDb } from './db/client.js';
 import { startClaimer, stopClaimer } from './claimer/poller.js';
+import {
+  startAutoReleaseWorker,
+  stopAutoReleaseWorker,
+} from './workers/autoRelease.js';
 
 const port = config.PORT;
 
@@ -29,6 +33,18 @@ serve(
       startIndexer();
       if (config.DATABASE_URL && config.RELAYER_SECRET_KEY) {
         startClaimer();
+        if (
+          config.DATABASE_URL &&
+          config.RELAYER_SECRET_KEY &&
+          config.CLAIM_SECRET_ENCRYPTION_KEY &&
+          config.PRIVATE_GEMINI_API_KEY
+        ) {
+          startAutoReleaseWorker();
+        } else {
+          logger.warn(
+            'Auto-release worker not started (need DB + RELAYER_SECRET_KEY + CLAIM_SECRET_ENCRYPTION_KEY + PRIVATE_GEMINI_API_KEY)'
+          );
+        }
       } else {
         logger.warn('Claimer not started (need DATABASE_URL + RELAYER_SECRET_KEY)');
       }
@@ -42,6 +58,7 @@ async function shutdown() {
   logger.info('Shutting down…');
   stopIndexer();
   stopClaimer();
+  stopAutoReleaseWorker();
   await closeDb();
   process.exit(0);
 }
