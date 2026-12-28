@@ -75,7 +75,7 @@ export const indexer = {
       };
       invoices: import('$lib/types').Invoice[];
     }>('dashboard', { freelancer }),
-    
+
   milestones: (invoiceId: string) =>
     getJson<{ milestones: import('$lib/types').Milestone[] }>(
       `invoices/${encodeURIComponent(invoiceId)}/milestones`,
@@ -126,5 +126,19 @@ export const indexer = {
       'PATCH',
       `invoices/${encodeURIComponent(invoiceId)}/policy`,
       policy
+    ),
+
+  /** Opt-in custody. Never log claimSecret. Server does not echo it. */
+  storeClaimSecret: (invoiceId: string, claimSecret: string) =>
+    sendJson<{ ok: boolean; stored: boolean; deduped?: boolean }>(
+      'POST',
+      `invoices/${encodeURIComponent(invoiceId)}/claim-secret`,
+      { claimSecret }
+    ),
+
+  claimSecretMeta: (invoiceId: string) =>
+    getJson<{ meta: { hasSecret: boolean; used?: boolean } }>(
+      `invoices/${encodeURIComponent(invoiceId)}/claim-secret/meta`,
+      {}
     ),
 };

@@ -142,6 +142,7 @@
       <Input
         label="Review window (hours)"
         bind:value={draft.reviewWindowHours}
+        placeholder="24"
         disabled={submitting}
       />
       <Input

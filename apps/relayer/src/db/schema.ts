@@ -204,3 +204,26 @@ export const milestones = pgTable(
     index('milestones_status_idx').on(t.status),
   ]
 );
+
+// ---------------------------------------------------------------------------
+// claim_secrets — encrypted opt-in custody (Phase C4)
+// NEVER select ciphertext into list/get invoice responses.
+// ---------------------------------------------------------------------------
+export const claimSecrets = pgTable(
+  'claim_secrets',
+  {
+    invoiceId: bigint('invoice_id', { mode: 'bigint' })
+      .primaryKey()
+      .references(() => invoices.id, { onDelete: 'cascade' }),
+    /** base64 ciphertext (AES-GCM) */
+    ciphertext: text('ciphertext').notNull(),
+    /** base64 12-byte IV */
+    nonce: text('nonce').notNull(),
+    /** key rotation id, e.g. "v1" */
+    keyId: text('key_id').notNull().default('v1'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** set after successful release_with_secret */
+    usedAt: timestamp('used_at', { withTimezone: true }),
+  },
+  (t) => [index('claim_secrets_used_at_idx').on(t.usedAt)]
+);

@@ -23,6 +23,11 @@ import {
   reviewMilestone,
   patchInvoicePolicy,
 } from './api/milestones.js';
+import {
+  storeClaimSecret,
+  claimSecretMeta,
+  isClaimSecretCryptoConfigured,
+} from './api/claimSecrets.js';
 import { callReleaseWithSecret } from './stellar/releaseWithSecret.js';
 
 const app = new Hono();
@@ -33,9 +38,9 @@ app.use(
   '/cctp/*',
   cors({
     origin: [
-      'http://localhost:5173', 
-      'http://127.0.0.1:5173', 
-      'http://localhost:4173', 
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      'http://localhost:4173',
       'https://refactored-space-spork-xrvvrxqvx5xjfpgj5-5173.app.github.dev/'
     ],
     allowMethods: ['POST', 'GET', 'OPTIONS'],
@@ -84,6 +89,7 @@ app.get('/health', async (c) => {
     hasDatabaseUrl: Boolean(config.DATABASE_URL),
     database: dbOk === null ? 'not_configured' : dbOk ? 'up' : 'down',
     timestamp: new Date().toISOString(),
+    hasClaimSecretCrypto: isClaimSecretCryptoConfigured(),
   });
 });
 
@@ -219,6 +225,14 @@ app.post('/api/v1/release-with-secret', async (c) => {
 
   try {
     const txHash = await callReleaseWithSecret(invoiceId, claimSecret);
+    if (config.DATABASE_URL) {
+      try {
+        const { markClaimSecretUsed } = await import('./api/claimSecrets.js');
+        await markClaimSecretUsed(getDb(), String(invoiceId));
+      } catch {
+        // non-fatal
+      }
+    }
     return c.json({ ok: true, txHash });
   } catch (e: any) {
     const msg = String(e?.message || e);
@@ -265,25 +279,25 @@ app.get('/cctp/status/:muxedId', async (c) => {
     muxedId: muxedId.toString(),
     transfer: transfer
       ? {
-          id: transfer.id.toString(),
-          status: transfer.status,
-          burnTx: transfer.burnTx,
-          forwardTx: transfer.forwardTx ?? null,
-          onDepositTx: transfer.onDepositTx,
-          attempts: transfer.attempts,
-          lastError: transfer.lastError,
-          updatedAt: transfer.updatedAt,
-          createdAt: transfer.createdAt,
-        }
+        id: transfer.id.toString(),
+        status: transfer.status,
+        burnTx: transfer.burnTx,
+        forwardTx: transfer.forwardTx ?? null,
+        onDepositTx: transfer.onDepositTx,
+        attempts: transfer.attempts,
+        lastError: transfer.lastError,
+        updatedAt: transfer.updatedAt,
+        createdAt: transfer.createdAt,
+      }
       : null,
     invoice: invoice
       ? {
-          id: invoice.id.toString(),
-          status: invoice.status,
-          amount: invoice.amount,
-          fundedAt: invoice.fundedAt,
-          releasedAt: invoice.releasedAt,
-        }
+        id: invoice.id.toString(),
+        status: invoice.status,
+        amount: invoice.amount,
+        fundedAt: invoice.fundedAt,
+        releasedAt: invoice.releasedAt,
+      }
       : null,
   });
 });
@@ -423,6 +437,37 @@ app.patch('/api/v1/invoices/:id/policy', async (c) => {
     const err = e as Error & { status?: number };
     return c.json({ error: err.message }, (err.status as 400) || 400);
   }
+});
+
+/**
+ * Opt-in: client posts 64-hex claim secret once after create.
+ * Body: { claimSecret: string }
+ * Response: { ok, stored, deduped? } — NEVER echo the secret.
+ */
+app.post('/api/v1/invoices/:id/claim-secret', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+
+  const body = await c.req.json().catch(() => ({}));
+  const claimSecret = String(body.claimSecret ?? '').trim();
+
+  if (!claimSecret) return c.json({ error: 'claimSecret required' }, 400);
+
+  try {
+    const result = await storeClaimSecret(getDb(), c.req.param('id'), claimSecret);
+    return c.json(result);
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    // Never include secret in error payloads
+    logger.warn({ err: err.message, invoiceId: c.req.param('id') }, 'storeClaimSecret failed');
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+/** Metadata only — for UI badge "server can auto-release" */
+app.get('/api/v1/invoices/:id/claim-secret/meta', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const meta = await claimSecretMeta(getDb(), c.req.param('id'));
+  return c.json({ meta: meta ?? { hasSecret: false } });
 });
 
 /**

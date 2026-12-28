@@ -35,6 +35,10 @@ const envSchema = z.object({
     .string()
     .min(1)
     .default('CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ'), // testnet
+  CLAIM_SECRET_ENCRYPTION_KEY: z.preprocess(
+    emptyToUndefined,
+    z.string().min(1).optional()
+  ),
 });
 
 export type Config = z.infer<typeof envSchema>;
