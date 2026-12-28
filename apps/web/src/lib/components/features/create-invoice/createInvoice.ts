@@ -4,6 +4,7 @@ import { toContractAmount, toSaveBps } from '$lib/stellar/mapInvoice';
 import { routes } from '$lib/config/navigation';
 import { sampleClaimSecret } from '$lib/fixtures/sample';
 import { Buffer } from 'buffer';
+import { indexer } from '$lib/indexer/client';
 
 export interface MilestoneDraft {
   title: string;
@@ -17,8 +18,8 @@ export interface InvoiceDraft {
   clientNote: string;
   milestones: MilestoneDraft[];
   autoReleaseEnabled: boolean;
-  reviewWindowHours: number;
-  autoReleaseMaxUsd: string; // human USDC; empty = no cap
+  reviewWindowHours: string; // was number — Input binds strings
+  autoReleaseMaxUsd: string; // Human USDC; empty = no cap
 }
 
 export interface CreatedInvoice {
@@ -29,6 +30,7 @@ export interface CreatedInvoice {
   clientNote?: string;
   payLink: string;
   claimSecret: string;
+  autoReleaseEnabled: boolean;
 }
 
 export const DESCRIPTION_MAX = 80;
@@ -40,7 +42,7 @@ export const emptyDraft = (): InvoiceDraft => ({
   clientNote: '',
   milestones: [],
   autoReleaseEnabled: false,
-  reviewWindowHours: 24,
+  reviewWindowHours: '24',
   autoReleaseMaxUsd: '',
 });
 export const parseAmount = (s: string) => Number(s.replace(/,/g, '')) || 0;
@@ -48,6 +50,19 @@ export const parseAmount = (s: string) => Number(s.replace(/,/g, '')) || 0;
 export function splitAmounts(amount: number, pct: number) {
   const savings = Math.round(amount * pct) / 100;
   return { savings, liquid: Math.round((amount - savings) * 100) / 100 };
+}
+
+async function storeClaimSecretWithRetry(id: string, secretHex: string) {
+  let lastErr: unknown;
+  for (let i = 0; i < 4; i++) {
+    try {
+      return await indexer.storeClaimSecret(id, secretHex);
+    } catch (e) {
+      lastErr = e;
+      await new Promise((r) => setTimeout(r, 500 * (i + 1)));
+    }
+  }
+  throw lastErr;
 }
 
 export async function createInvoice(
@@ -65,6 +80,7 @@ export async function createInvoice(
       description: draft.description.trim() || undefined,
       clientNote: draft.clientNote.trim() || undefined,
       payLink: `https://amana.app${routes.pay(id)}`,
+      autoReleaseEnabled: draft.autoReleaseEnabled,
       claimSecret: sampleClaimSecret
     };
   }
@@ -75,7 +91,7 @@ export async function createInvoice(
   }
 
   // Must be signed-in Passkey smart account
-    const freelancer = await getFreelancerAddress();
+  const freelancer = await getFreelancerAddress();
   console.info('[createInvoice] freelancer', freelancer);
 
   // Approach B: secret lives in the browser
@@ -92,15 +108,63 @@ export async function createInvoice(
     });
 
     const secretHex = Buffer.from(result.claimSecret).toString('hex');
+    const id = String(result.invoiceId);
+
+    // 1) Policy (enables auto-release flags on invoice row)
+    if (draft.autoReleaseEnabled) {
+      try {
+        await indexer.setInvoicePolicy(id, {
+          autoReleaseEnabled: true,
+          reviewWindowHours: Math.max(
+            1,
+            Math.min(168, Number(draft.reviewWindowHours) || 24)
+          ),
+          autoReleaseMaxUsd: draft.autoReleaseMaxUsd.trim()
+            ? parseAmount(draft.autoReleaseMaxUsd)
+            : null,
+          autoReleaseConfidenceMin: 0.85,
+        });
+      } catch (e) {
+        console.error('[createInvoice] setInvoicePolicy failed', e);
+        // invoice still exists on-chain; surface soft warning in UI if you want
+      }
+
+      // 2) Encrypted custody — only when opted in
+      try {
+        await storeClaimSecretWithRetry(id, secretHex);
+      } catch (e) {
+        console.error('[createInvoice] storeClaimSecret failed', e);
+        // Do not throw away the invoice; user still has secretHex in UI for manual release
+      }
+    }
+
+    // 3) Milestones (C3)
+    if (draft.milestones?.length) {
+      try {
+        await indexer.setMilestones(
+          id,
+          draft.milestones
+            .filter((m) => m.title.trim())
+            .map((m, i) => ({
+              title: m.title.trim(),
+              description: m.description.trim() || undefined,
+              sortOrder: i,
+            }))
+        );
+      } catch (e) {
+        console.error('[createInvoice] setMilestones failed', e);
+      }
+    }
 
     return {
-      id: String(result.invoiceId),
+      id,
       amount: amountHuman,
       saveRatio: draft.saveRatio,
       description: draft.description.trim() || undefined,
       clientNote: draft.clientNote.trim() || undefined,
+      autoReleaseEnabled: draft.autoReleaseEnabled,
       payLink: `${typeof window !== 'undefined' ? window.location.origin : ''}${routes.pay(String(result.muxedId))}`,
-      claimSecret: secretHex
+      claimSecret: secretHex, // still show once to user for manual path
     };
   } catch (e) {
     console.error('[createInvoice] failed', e);
