@@ -40,6 +40,16 @@ export const cctpStatuses = [
 ] as const;
 export type CctpStatus = (typeof cctpStatuses)[number];
 
+/** Milestone lifecycle — off-chain only (Phase C) */
+export const milestoneStatuses = [
+  'pending',
+  'submitted',
+  'accepted',
+  'rejected',
+  'auto_released',
+] as const;
+export type MilestoneStatus = (typeof milestoneStatuses)[number];
+
 // ---------------------------------------------------------------------------
 // invoices — mirror of on-chain invoice registry
 // ---------------------------------------------------------------------------
@@ -54,6 +64,13 @@ export const invoices = pgTable(
     status: text('status').notNull(), // Created | Funded | Released | Cancelled
     muxedId: bigint('muxed_id', { mode: 'bigint' }).notNull(),
     claimHash: text('claim_hash'), // hash only — never store clear claim secret
+    autoReleaseEnabled: integer('auto_release_enabled').notNull().default(0), // 0/1 boolean
+    autoReleaseMaxUsd: numeric('auto_release_max_usd', { precision: 20, scale: 7 }),
+    autoReleaseConfidenceMin: numeric('auto_release_confidence_min', {
+      precision: 4,
+      scale: 3,
+    }).default('0.850'),
+    reviewWindowHours: integer('review_window_hours').notNull().default(24),
     description: text('description'),
     createdAt: timestamp('created_at', { withTimezone: true }),
     fundedAt: timestamp('funded_at', { withTimezone: true }),
@@ -158,3 +175,32 @@ export const indexerState = pgTable('indexer_state', {
   lastLedger: bigint('last_ledger', { mode: 'bigint' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
 });
+
+// ---------------------------------------------------------------------------
+// milestones — deliverable checklist per invoice (Phase C3)
+// ---------------------------------------------------------------------------
+export const milestones = pgTable(
+  'milestones',
+  {
+    id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+    invoiceId: bigint('invoice_id', { mode: 'bigint' })
+      .notNull()
+      .references(() => invoices.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description'),
+    /** JSON array of URL strings — never secrets */
+    deliverableUrls: jsonb('deliverable_urls').$type<string[]>().default([]),
+    status: text('status').notNull().default('pending'),
+    amount: numeric('amount', { precision: 20, scale: 7 }), // optional sub-amount
+    sortOrder: integer('sort_order').notNull().default(0),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewNote: text('review_note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('milestones_invoice_id_idx').on(t.invoiceId),
+    index('milestones_status_idx').on(t.status),
+  ]
+);

@@ -27,6 +27,10 @@ export function mapInvoiceRow(row: typeof schema.invoices.$inferSelect) {
     fundedAt: iso(row.fundedAt),
     releasedAt: iso(row.releasedAt),
     cancelledAt: iso(row.cancelledAt),
+    autoReleaseEnabled: row.autoReleaseEnabled === 1,
+    autoReleaseMaxUsd: num(row.autoReleaseMaxUsd) || undefined,
+    autoReleaseConfidenceMin: num(row.autoReleaseConfidenceMin) ?? 0.85,
+    reviewWindowHours: row.reviewWindowHours ?? 24,
   };
 }
 

@@ -11,6 +11,29 @@ async function getJson<T>(path: string, query: Record<string, string | undefined
   return (await res.json()) as T;
 }
 
+async function sendJson<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  query: Record<string, string | undefined> = {}
+): Promise<T> {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) {
+    if (v != null && v !== '') q.set(k, v);
+  }
+  const qs = q.toString();
+  const res = await fetch(`/api/indexer/${path}${qs ? `?${qs}` : ''}`, {
+    method,
+    headers: body != null ? { 'Content-Type': 'application/json' } : undefined,
+    body: body != null ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const t = await res.text().catch(() => '');
+    throw new Error(`indexer ${res.status}: ${t.slice(0, 200)}`);
+  }
+  return (await res.json()) as T;
+}
+
 export const indexer = {
   invoices: (freelancer: string, opts?: { status?: string; limit?: number }) =>
     getJson<{ invoices: import('$lib/types').Invoice[] }>('invoices', {
@@ -52,4 +75,56 @@ export const indexer = {
       };
       invoices: import('$lib/types').Invoice[];
     }>('dashboard', { freelancer }),
+    
+  milestones: (invoiceId: string) =>
+    getJson<{ milestones: import('$lib/types').Milestone[] }>(
+      `invoices/${encodeURIComponent(invoiceId)}/milestones`,
+      {}
+    ),
+
+  setMilestones: (
+    invoiceId: string,
+    milestones: { title: string; description?: string; amount?: number; sortOrder?: number }[]
+  ) =>
+    sendJson<{ milestones: import('$lib/types').Milestone[] }>(
+      'PUT',
+      `invoices/${encodeURIComponent(invoiceId)}/milestones`,
+      { milestones }
+    ),
+
+  submitMilestone: (milestoneId: string, deliverableUrls: string[], note?: string) =>
+    sendJson<{ milestone: import('$lib/types').Milestone }>(
+      'POST',
+      `milestones/${encodeURIComponent(milestoneId)}/submit`,
+      { deliverableUrls, note }
+    ),
+
+  acceptMilestone: (milestoneId: string, note?: string) =>
+    sendJson<{ milestone: import('$lib/types').Milestone }>(
+      'POST',
+      `milestones/${encodeURIComponent(milestoneId)}/accept`,
+      { note }
+    ),
+
+  rejectMilestone: (milestoneId: string, note?: string) =>
+    sendJson<{ milestone: import('$lib/types').Milestone }>(
+      'POST',
+      `milestones/${encodeURIComponent(milestoneId)}/reject`,
+      { note }
+    ),
+
+  setInvoicePolicy: (
+    invoiceId: string,
+    policy: {
+      autoReleaseEnabled?: boolean;
+      autoReleaseMaxUsd?: number | null;
+      autoReleaseConfidenceMin?: number | null;
+      reviewWindowHours?: number;
+    }
+  ) =>
+    sendJson<{ policy: Record<string, unknown> }>(
+      'PATCH',
+      `invoices/${encodeURIComponent(invoiceId)}/policy`,
+      policy
+    ),
 };
