@@ -44,6 +44,7 @@ const envSchema = z.object({
     emptyToUndefined,
     z.string().default('gemini-2.0-flash')
   ),
+  AUTO_RELEASE_POLL_MS: z.coerce.number().int().positive().default(60_000),
 });
 
 export type Config = z.infer<typeof envSchema>;

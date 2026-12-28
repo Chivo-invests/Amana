@@ -31,6 +31,7 @@ import {
 import { callReleaseWithSecret } from './stellar/releaseWithSecret.js';
 import { runReleaseAssist, getLatestReleaseAssist } from './ai/releaseAssist.js';
 import { isGeminiConfigured } from './ai/gemini.js';
+import { autoReleaseOnce } from './workers/autoRelease.js';
 
 const app = new Hono();
 
@@ -93,6 +94,7 @@ app.get('/health', async (c) => {
     timestamp: new Date().toISOString(),
     hasClaimSecretCrypto: isClaimSecretCryptoConfigured(),
     hasGemini: isGeminiConfigured(),
+    autoReleasePollMs: config.AUTO_RELEASE_POLL_MS,
   });
 });
 
@@ -104,6 +106,15 @@ app.post('/admin/indexer/tick', async (c) => {
   }
   await pollOnce();
   return c.json({ ok: true });
+});
+
+app.post('/admin/auto-release/tick', async (c) => {
+  if (config.ADMIN_API_KEY) {
+    const key = c.req.header('x-admin-key');
+    if (key !== config.ADMIN_API_KEY) return c.json({ error: 'unauthorized' }, 401);
+  }
+  const result = await autoReleaseOnce();
+  return c.json({ ok: true, ...result });
 });
 
 app.get('/admin/indexer/status', async (c) => {
