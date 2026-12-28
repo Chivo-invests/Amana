@@ -141,4 +141,29 @@ export const indexer = {
       `invoices/${encodeURIComponent(invoiceId)}/claim-secret/meta`,
       {}
     ),
+
+  releaseAssist: (invoiceId: string, milestoneId?: string) =>
+    sendJson<{
+      ok: boolean;
+      runId: string;
+      recommendation: 'release' | 'partial' | 'hold';
+      releasePercent: number;
+      confidence: number;
+      reasons: string[];
+      risks: string[];
+      promptVersion: string;
+    }>('POST', 'ai/release-assist', { invoiceId, milestoneId }),
+
+  latestAiAssist: (invoiceId: string) =>
+    getJson<{
+      latest: {
+        runId: string;
+        recommendation: string | null;
+        confidence: number | null;
+        reasons: string[];
+        risks: string[];
+        guardrailResult: string | null;
+        createdAt?: string;
+      } | null;
+    }>(`invoices/${encodeURIComponent(invoiceId)}/ai/latest`, {}),
 };

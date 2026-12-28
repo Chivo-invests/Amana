@@ -39,6 +39,11 @@ const envSchema = z.object({
     emptyToUndefined,
     z.string().min(1).optional()
   ),
+  PRIVATE_GEMINI_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  GEMINI_MODEL: z.preprocess(
+    emptyToUndefined,
+    z.string().default('gemini-2.0-flash')
+  ),
 });
 
 export type Config = z.infer<typeof envSchema>;

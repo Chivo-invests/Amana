@@ -227,3 +227,42 @@ export const claimSecrets = pgTable(
   },
   (t) => [index('claim_secrets_used_at_idx').on(t.usedAt)]
 );
+
+// ---------------------------------------------------------------------------
+// ai_release_runs — Gemini evaluation audit (Phase C5)
+// NEVER store claim secrets or private keys here.
+// ---------------------------------------------------------------------------
+export const aiReleaseRuns = pgTable(
+  'ai_release_runs',
+  {
+    id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+    invoiceId: bigint('invoice_id', { mode: 'bigint' })
+      .notNull()
+      .references(() => invoices.id, { onDelete: 'cascade' }),
+    milestoneId: bigint('milestone_id', { mode: 'bigint' }).references(
+      () => milestones.id,
+      { onDelete: 'set null' }
+    ),
+    promptVersion: text('prompt_version').notNull(),
+    /** What we sent (sanitized — no secrets) */
+    inputSnapshot: jsonb('input_snapshot').$type<Record<string, unknown>>(),
+    /** Parsed model decision */
+    recommendation: text('recommendation'), // release | partial | hold
+    releasePercent: numeric('release_percent', { precision: 6, scale: 2 }),
+    confidence: numeric('confidence', { precision: 4, scale: 3 }),
+    reasons: jsonb('reasons').$type<string[]>(),
+    risks: jsonb('risks').$type<string[]>(),
+    /** Raw model text (truncated) for debugging — still no secrets in prompt */
+    rawResponse: text('raw_response'),
+    /** C6 will set: pending | passed | failed_guardrail | released | deferred_to_client | error */
+    guardrailResult: text('guardrail_result'),
+    txHash: text('tx_hash'),
+    error: text('error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('ai_release_runs_invoice_id_idx').on(t.invoiceId),
+    index('ai_release_runs_milestone_id_idx').on(t.milestoneId),
+    index('ai_release_runs_created_at_idx').on(t.createdAt),
+  ]
+);
