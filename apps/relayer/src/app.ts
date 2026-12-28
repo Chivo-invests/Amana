@@ -16,6 +16,13 @@ import {
   getActivity,
   getDashboard,
 } from './api/reads.js';
+import {
+  listMilestones,
+  setMilestones,
+  submitMilestone,
+  reviewMilestone,
+  patchInvoicePolicy,
+} from './api/milestones.js';
 import { callReleaseWithSecret } from './stellar/releaseWithSecret.js';
 
 const app = new Hono();
@@ -46,7 +53,7 @@ app.use(
       // add your codespace / deploy origins
       'https://refactored-space-spork-xrvvrxqvx5xjfpgj5-5173.app.github.dev/'
     ],
-    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
     allowHeaders: ['Content-Type'],
   })
 );
@@ -331,6 +338,91 @@ app.get('/api/v1/dashboard', async (c) => {
   if (!freelancer) return c.json({ error: 'freelancer required' }, 400);
   const db = getDb();
   return c.json(await getDashboard(db, freelancer));
+});
+
+
+// --- Milestones (C3) — never return claim secrets ---
+
+app.get('/api/v1/invoices/:id/milestones', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const db = getDb();
+  const milestones = await listMilestones(db, c.req.param('id'));
+  return c.json({ milestones });
+});
+
+/** Create/replace milestones while invoice is Created */
+app.put('/api/v1/invoices/:id/milestones', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json();
+  const items = Array.isArray(body.milestones) ? body.milestones : [];
+  try {
+    const milestones = await setMilestones(getDb(), c.req.param('id'), items);
+    return c.json({ milestones });
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+app.post('/api/v1/milestones/:id/submit', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json().catch(() => ({}));
+  try {
+    const milestone = await submitMilestone(getDb(), c.req.param('id'), {
+      deliverableUrls: body.deliverableUrls,
+      note: body.note,
+    });
+    return c.json({ milestone });
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+app.post('/api/v1/milestones/:id/accept', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json().catch(() => ({}));
+  try {
+    const milestone = await reviewMilestone(
+      getDb(),
+      c.req.param('id'),
+      'accepted',
+      body.note
+    );
+    return c.json({ milestone });
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+app.post('/api/v1/milestones/:id/reject', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json().catch(() => ({}));
+  try {
+    const milestone = await reviewMilestone(
+      getDb(),
+      c.req.param('id'),
+      'rejected',
+      body.note
+    );
+    return c.json({ milestone });
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+app.patch('/api/v1/invoices/:id/policy', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json();
+  try {
+    const policy = await patchInvoicePolicy(getDb(), c.req.param('id'), body);
+    return c.json({ policy });
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
 });
 
 /**

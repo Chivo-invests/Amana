@@ -5,12 +5,22 @@ import { routes } from '$lib/config/navigation';
 import { sampleClaimSecret } from '$lib/fixtures/sample';
 import { Buffer } from 'buffer';
 
+export interface MilestoneDraft {
+  title: string;
+  description: string;
+}
+
 export interface InvoiceDraft {
   amount: string;
   saveRatio: number;
   description: string;
   clientNote: string;
+  milestones: MilestoneDraft[];
+  autoReleaseEnabled: boolean;
+  reviewWindowHours: number;
+  autoReleaseMaxUsd: string; // human USDC; empty = no cap
 }
+
 export interface CreatedInvoice {
   id: string;
   amount: number;
@@ -27,7 +37,11 @@ export const emptyDraft = (): InvoiceDraft => ({
   amount: '',
   saveRatio: DEFAULT_SAVE_RATIO,
   description: '',
-  clientNote: ''
+  clientNote: '',
+  milestones: [],
+  autoReleaseEnabled: false,
+  reviewWindowHours: 24,
+  autoReleaseMaxUsd: '',
 });
 export const parseAmount = (s: string) => Number(s.replace(/,/g, '')) || 0;
 

@@ -14,6 +14,29 @@ export type IllustrationName =
   | 'empty-dashboard' | 'empty-invoices' | 'empty-savings' | 'payment-success'
   | 'already-paid' | 'error' | 'onboarding-hero' | 'landing-globe' | 'landing-hero';
 
+export type MilestoneStatus =
+  | 'pending'
+  | 'submitted'
+  | 'accepted'
+  | 'rejected'
+  | 'auto_released';
+
+export interface Milestone {
+  id: string;
+  invoiceId: string;
+  title: string;
+  description?: string;
+  deliverableUrls: string[];
+  status: MilestoneStatus;
+  amount?: number;
+  sortOrder: number;
+  submittedAt?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Invoice {
   id: string;               // e.g. "INV-1042"
   amount: number;           // USDC
@@ -26,4 +49,9 @@ export interface Invoice {
   releasedAt?: string;
   cancelledAt?: string;
   accruedYield?: number;    // USDC, 4dp, only while Funded
+  autoReleaseEnabled?: boolean;
+  autoReleaseMaxUsd?: number;
+  autoReleaseConfidenceMin?: number;
+  reviewWindowHours?: number;
+  milestones?: Milestone[]; // optional embed on detail
 }
