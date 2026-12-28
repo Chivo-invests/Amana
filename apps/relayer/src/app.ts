@@ -29,6 +29,8 @@ import {
   isClaimSecretCryptoConfigured,
 } from './api/claimSecrets.js';
 import { callReleaseWithSecret } from './stellar/releaseWithSecret.js';
+import { runReleaseAssist, getLatestReleaseAssist } from './ai/releaseAssist.js';
+import { isGeminiConfigured } from './ai/gemini.js';
 
 const app = new Hono();
 
@@ -90,6 +92,7 @@ app.get('/health', async (c) => {
     database: dbOk === null ? 'not_configured' : dbOk ? 'up' : 'down',
     timestamp: new Date().toISOString(),
     hasClaimSecretCrypto: isClaimSecretCryptoConfigured(),
+    hasGemini: isGeminiConfigured(),
   });
 });
 
@@ -468,6 +471,37 @@ app.get('/api/v1/invoices/:id/claim-secret/meta', async (c) => {
   if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
   const meta = await claimSecretMeta(getDb(), c.req.param('id'));
   return c.json({ meta: meta ?? { hasSecret: false } });
+});
+
+/**
+ * C5 — evaluate only. No chain effects. No secrets in request or response.
+ * Body: { invoiceId: string, milestoneId?: string }
+ */
+app.post('/api/v1/ai/release-assist', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json().catch(() => ({}));
+  const invoiceId = String(body.invoiceId ?? '').trim();
+  if (!invoiceId) return c.json({ error: 'invoiceId required' }, 400);
+
+  try {
+    const result = await runReleaseAssist(getDb(), {
+      invoiceId,
+      milestoneId: body.milestoneId != null ? String(body.milestoneId) : undefined,
+    });
+    return c.json({ ok: true, ...result });
+  } catch (e) {
+    const err = e as Error & { status?: number; runId?: string };
+    return c.json(
+      { error: err.message, runId: err.runId },
+      (err.status as 400) || 400
+    );
+  }
+});
+
+app.get('/api/v1/invoices/:id/ai/latest', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const latest = await getLatestReleaseAssist(getDb(), c.req.param('id'));
+  return c.json({ latest });
 });
 
 /**

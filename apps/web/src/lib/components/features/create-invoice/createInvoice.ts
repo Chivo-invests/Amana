@@ -65,6 +65,19 @@ async function storeClaimSecretWithRetry(id: string, secretHex: string) {
   throw lastErr;
 }
 
+/** Poll until indexer has the invoice row (inv_crt applied). */
+async function waitForIndexedInvoice(id: string, attempts = 12): Promise<boolean> {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      await indexer.invoice(id);
+      return true;
+    } catch {
+      await new Promise((r) => setTimeout(r, 800 + i * 200)); // ~0.8s → ~3s backoff
+    }
+  }
+  return false;
+}
+
 export async function createInvoice(
   draft: InvoiceDraft,
   simulate?: string | null
@@ -110,15 +123,28 @@ export async function createInvoice(
     const secretHex = Buffer.from(result.claimSecret).toString('hex');
     const id = String(result.invoiceId);
 
-    // 1) Policy (enables auto-release flags on invoice row)
+    // Wait for inv_crt to land in Postgres
+    const indexed = await waitForIndexedInvoice(id);
+    if (!indexed) {
+      console.warn('[createInvoice] invoice not indexed yet; skipping off-chain side effects');
+      // Still return success — on-chain invoice exists; user has secret for manual release
+      return {
+        id,
+        amount: amountHuman,
+        saveRatio: draft.saveRatio,
+        description: draft.description.trim() || undefined,
+        clientNote: draft.clientNote.trim() || undefined,
+        autoReleaseEnabled: draft.autoReleaseEnabled,
+        payLink: `${typeof window !== 'undefined' ? window.location.origin : ''}${routes.pay(String(result.muxedId))}`,
+        claimSecret: secretHex,
+      };
+    }
+
     if (draft.autoReleaseEnabled) {
       try {
         await indexer.setInvoicePolicy(id, {
           autoReleaseEnabled: true,
-          reviewWindowHours: Math.max(
-            1,
-            Math.min(168, Number(draft.reviewWindowHours) || 24)
-          ),
+          reviewWindowHours: Math.max(1, Math.min(168, Number(draft.reviewWindowHours) || 24)),
           autoReleaseMaxUsd: draft.autoReleaseMaxUsd.trim()
             ? parseAmount(draft.autoReleaseMaxUsd)
             : null,
@@ -126,19 +152,15 @@ export async function createInvoice(
         });
       } catch (e) {
         console.error('[createInvoice] setInvoicePolicy failed', e);
-        // invoice still exists on-chain; surface soft warning in UI if you want
       }
 
-      // 2) Encrypted custody — only when opted in
       try {
         await storeClaimSecretWithRetry(id, secretHex);
       } catch (e) {
         console.error('[createInvoice] storeClaimSecret failed', e);
-        // Do not throw away the invoice; user still has secretHex in UI for manual release
       }
     }
 
-    // 3) Milestones (C3)
     if (draft.milestones?.length) {
       try {
         await indexer.setMilestones(

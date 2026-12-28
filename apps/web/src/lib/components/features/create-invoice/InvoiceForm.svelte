@@ -89,7 +89,6 @@
     placeholder="For example, the client’s name"
     disabled={submitting}
   />
-  // advanced
   <section class="ms">
     <div class="ms-head">
       <h3 class="ms-title">Milestones (optional)</h3>
