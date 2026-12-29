@@ -14,6 +14,18 @@ With Amana, the worker sends an invoice, the client pays into escrow, the worker
 
 **Vision: photo-proof for artisans** *(planned, not built yet)*. A plumber is hired to fix a broken sink. The client pays the invoice. Before starting, the plumber photographs the sink; after finishing, he photographs it again and submits both. If the client doesn't respond in time, AI compares the photos. If it is confident the job is done, the worker is paid. If not, the money stays in escrow for the client to decide.
 
+## Stellar Full Orbit 2026 themes
+
+How Amana maps to the hackathon's idea list.
+
+| Idea | In Amana | State |
+|---|---|---|
+| **Deposit from any chain** | Clients pay with USDC from Base Sepolia or Arbitrum Sepolia; Circle CCTP and CctpForwarder bring it to the escrow contract | Built |
+| **No seed phrase, no fees** | Passkey smart accounts with sponsored transactions | Built |
+| **One contract, a million deposit addresses** | One contract serves every invoice, each with its own `muxed_id` for deposits. Native muxed contract addresses are not wired in yet | Partial |
+| **Agent wallet with real limits** | The same principle applied to escrow: AI recommends, while opt-in, a confidence threshold and an optional amount cap limit what auto-release can do. No x402 or MPP | Related |
+| **Yield router** | A yield adapter interface for DeFindex or Blend; today a funded testnet reserve pays demo yield, with no routing | Early groundwork |
+
 ## Features
 
 | Feature | What it does |
