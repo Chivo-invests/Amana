@@ -31,6 +31,8 @@ export interface CreatedInvoice {
   payLink: string;
   claimSecret: string;
   autoReleaseEnabled: boolean;
+  /** Optional settings that didn't save. The invoice itself exists. */
+  warnings?: string[];
 }
 
 export const DESCRIPTION_MAX = 80;
@@ -134,47 +136,52 @@ export async function createInvoice(
         saveRatio: draft.saveRatio,
         description: draft.description.trim() || undefined,
         clientNote: draft.clientNote.trim() || undefined,
-        autoReleaseEnabled: draft.autoReleaseEnabled,
+        autoReleaseEnabled: false,
+        warnings: draft.autoReleaseEnabled || draft.milestones.some((m) => m.title.trim())
+          ? ['Milestones and auto-release weren’t saved. Release this invoice manually.']
+          : [],
         payLink: `${typeof window !== 'undefined' ? window.location.origin : ''}${routes.pay(String(result.muxedId))}`,
         claimSecret: secretHex,
       };
     }
 
+    const warnings: string[] = [];
+    const milestones = draft.milestones
+      .filter((m) => m.title.trim())
+      .map((m, i) => ({
+        title: m.title.trim(),
+        description: m.description.trim() || undefined,
+        sortOrder: i
+      }));
+    let milestonesSaved = false;
+    if (milestones.length) {
+      try {
+        await indexer.setMilestones(id, milestones);
+        milestonesSaved = true;
+      } catch (e) {
+        console.error('[createInvoice] setMilestones failed', e);
+        warnings.push('Your milestones weren’t saved.');
+      }
+    }
+
+    // Hand the secret to the server only once the policy and a milestone are in place.
+    let autoReleaseOn = false;
     if (draft.autoReleaseEnabled) {
       try {
+        if (!milestonesSaved) throw new Error('no milestones');
         await indexer.setInvoicePolicy(id, {
           autoReleaseEnabled: true,
           reviewWindowHours: Math.max(1, Math.min(168, Number(draft.reviewWindowHours) || 24)),
           autoReleaseMaxUsd: draft.autoReleaseMaxUsd.trim()
             ? parseAmount(draft.autoReleaseMaxUsd)
             : null,
-          autoReleaseConfidenceMin: 0.85,
+          autoReleaseConfidenceMin: 0.85
         });
-      } catch (e) {
-        console.error('[createInvoice] setInvoicePolicy failed', e);
-      }
-
-      try {
         await storeClaimSecretWithRetry(id, secretHex);
+        autoReleaseOn = true;
       } catch (e) {
-        console.error('[createInvoice] storeClaimSecret failed', e);
-      }
-    }
-
-    if (draft.milestones?.length) {
-      try {
-        await indexer.setMilestones(
-          id,
-          draft.milestones
-            .filter((m) => m.title.trim())
-            .map((m, i) => ({
-              title: m.title.trim(),
-              description: m.description.trim() || undefined,
-              sortOrder: i,
-            }))
-        );
-      } catch (e) {
-        console.error('[createInvoice] setMilestones failed', e);
+        console.error('[createInvoice] auto-release setup failed', e);
+        warnings.push('Auto-release is off because it couldn’t be set up. Release manually.');
       }
     }
 
@@ -184,7 +191,8 @@ export async function createInvoice(
       saveRatio: draft.saveRatio,
       description: draft.description.trim() || undefined,
       clientNote: draft.clientNote.trim() || undefined,
-      autoReleaseEnabled: draft.autoReleaseEnabled,
+      autoReleaseEnabled: autoReleaseOn,
+      warnings,
       payLink: `${typeof window !== 'undefined' ? window.location.origin : ''}${routes.pay(String(result.muxedId))}`,
       claimSecret: secretHex, // still show once to user for manual path
     };

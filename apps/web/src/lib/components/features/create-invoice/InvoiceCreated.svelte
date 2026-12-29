@@ -74,6 +74,9 @@
       QR code
     </div>
   </div>
+  {#each invoice.warnings ?? [] as warning}
+    <p class="warn" role="alert">{warning}</p>
+  {/each}
   {#if invoice.autoReleaseEnabled}
     <p class="auto-release-note">
       Auto-release is enabled. Amana holds an encrypted copy of the claim secret

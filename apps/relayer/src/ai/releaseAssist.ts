@@ -249,6 +249,8 @@ export async function getLatestReleaseAssist(db: Db, invoiceId: string) {
     reasons: r.reasons ?? [],
     risks: r.risks ?? [],
     guardrailResult: r.guardrailResult,
+    // Guardrail code only. Raw provider or chain errors are never exposed.
+    guardrailDetail: r.guardrailResult === 'deferred_to_client' ? r.error : null,
     createdAt: r.createdAt?.toISOString(),
   };
 }

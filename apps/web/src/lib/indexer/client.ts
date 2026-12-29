@@ -163,6 +163,7 @@ export const indexer = {
         reasons: string[];
         risks: string[];
         guardrailResult: string | null;
+        guardrailDetail?: string | null;
         createdAt?: string;
       } | null;
     }>(`invoices/${encodeURIComponent(invoiceId)}/ai/latest`, {}),

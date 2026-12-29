@@ -17,6 +17,7 @@
     ReleaseStore,
     type PayMock,
   } from "$lib/components/features/pay";
+  import { MilestoneSection } from "$lib/components/features/invoices";
   import { routes } from "$lib/config/navigation";
   import { formatMoney } from "$lib/utils/format";
   import { useClock } from "$lib/utils/clock.svelte";
@@ -112,6 +113,9 @@
           See how Amana works
         </Button>{/snippet}
     </EmptyState>
+    <div class="stack">
+      <MilestoneSection invoiceId={pay.invoice.id} status="Released" role="client" />
+    </div>
   {:else if pay.invoice.status !== "Funded"}
     <h1 class="sr-only">Release milestone</h1>
     <EmptyState
@@ -132,6 +136,7 @@
         )} liquid · {about}{formatMoney(savings)} goes to savings.
       </p>
       <InvoiceSummary invoice={pay.invoice} label="Held safely" />
+      <MilestoneSection invoiceId={pay.invoice.id} status="Funded" role="client" />
       <ReleasePanel store={rel} onrelease={() => (confirmOpen = true)} />
     </div>
   {/if}
