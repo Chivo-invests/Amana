@@ -208,7 +208,7 @@ export async function patchInvoicePolicy(
           }
         : {}),
       ...(policy.reviewWindowHours != null
-        ? { reviewWindowHours: Math.max(1, Math.min(168, policy.reviewWindowHours)) }
+        ? { reviewWindowHours: Math.max(0, Math.min(168, policy.reviewWindowHours)) }
         : {}),
       updatedAt: new Date(),
     })
