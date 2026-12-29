@@ -147,7 +147,7 @@
       {#if run.reasons.length}<ul>{#each run.reasons as reason}<li>{reason}</li>{/each}</ul>{/if}
       {#if run.risks.length}<p class="sub">Risks</p><ul>{#each run.risks as risk}<li>{risk}</li>{/each}</ul>{/if}
     {/if}
-    <p class="sub">The AI reads the submitted text and link addresses. It doesn’t open the links, so check the work yourself.</p>
+    <p class="sub">The AI reads the delivery note and any public text it can get from the links. It can’t see images, designs or pages behind a sign-in, so check the work yourself.</p>
     {#if canAsk}<Button size="sm" variant="secondary" loading={busy} onclick={ask}>{run ? 'Review again' : 'Ask for AI review'}</Button>{/if}
   </Card>
 {/if}
