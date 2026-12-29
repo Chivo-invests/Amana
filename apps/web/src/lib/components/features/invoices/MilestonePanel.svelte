@@ -28,6 +28,7 @@
   let loading = $state(true);
   let busyId = $state<string | null>(null);
   let urlDraft = $state<Record<string, string>>({});
+  let noteDraft = $state<Record<string, string>>({});
 
   async function load() {
     loading = true;
@@ -66,7 +67,7 @@
     }
     busyId = m.id;
     try {
-      const { milestone } = await indexer.submitMilestone(m.id, urls);
+      const { milestone } = await indexer.submitMilestone(m.id, urls, noteDraft[m.id]?.trim() || undefined);
       milestones = milestones.map((x) => (x.id === m.id ? milestone : x));
       onchange?.(milestones);
       toast.success("Marked as delivered");
@@ -147,6 +148,15 @@
               }}
               placeholder="https://…"
             />
+            <label class="note">
+              What did you deliver? (optional)
+              <textarea
+                rows="3"
+                maxlength="1000"
+                value={noteDraft[m.id] ?? ""}
+                oninput={(e) => (noteDraft[m.id] = e.currentTarget.value)}
+              ></textarea>
+            </label>
             <Button
               size="sm"
               loading={busyId === m.id}
@@ -154,6 +164,10 @@
             >
               Mark delivered
             </Button>
+          {/if}
+
+          {#if m.status === "submitted" && m.reviewNote}
+            <p class="desc">Delivery note: {m.reviewNote}</p>
           {/if}
 
           {#if role === "client" && m.status === "submitted"}
@@ -225,6 +239,19 @@
     padding-left: 18px;
     font-size: 13px;
     word-break: break-all;
+  }
+  .note {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .note textarea {
+    font: inherit;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-input);
+    resize: vertical;
   }
   .row {
     display: flex;
