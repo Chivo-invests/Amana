@@ -16,7 +16,22 @@ import {
   getActivity,
   getDashboard,
 } from './api/reads.js';
+import {
+  listMilestones,
+  setMilestones,
+  submitMilestone,
+  reviewMilestone,
+  patchInvoicePolicy,
+} from './api/milestones.js';
+import {
+  storeClaimSecret,
+  claimSecretMeta,
+  isClaimSecretCryptoConfigured,
+} from './api/claimSecrets.js';
 import { callReleaseWithSecret } from './stellar/releaseWithSecret.js';
+import { runReleaseAssist, getLatestReleaseAssist } from './ai/releaseAssist.js';
+import { isGeminiConfigured } from './ai/gemini.js';
+import { autoReleaseOnce } from './workers/autoRelease.js';
 
 const app = new Hono();
 
@@ -26,9 +41,9 @@ app.use(
   '/cctp/*',
   cors({
     origin: [
-      'http://localhost:5173', 
-      'http://127.0.0.1:5173', 
-      'http://localhost:4173', 
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      'http://localhost:4173',
       'https://refactored-space-spork-xrvvrxqvx5xjfpgj5-5173.app.github.dev/'
     ],
     allowMethods: ['POST', 'GET', 'OPTIONS'],
@@ -46,7 +61,7 @@ app.use(
       // add your codespace / deploy origins
       'https://refactored-space-spork-xrvvrxqvx5xjfpgj5-5173.app.github.dev/'
     ],
-    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
     allowHeaders: ['Content-Type'],
   })
 );
@@ -77,6 +92,9 @@ app.get('/health', async (c) => {
     hasDatabaseUrl: Boolean(config.DATABASE_URL),
     database: dbOk === null ? 'not_configured' : dbOk ? 'up' : 'down',
     timestamp: new Date().toISOString(),
+    hasClaimSecretCrypto: isClaimSecretCryptoConfigured(),
+    hasGemini: isGeminiConfigured(),
+    autoReleasePollMs: config.AUTO_RELEASE_POLL_MS,
   });
 });
 
@@ -88,6 +106,15 @@ app.post('/admin/indexer/tick', async (c) => {
   }
   await pollOnce();
   return c.json({ ok: true });
+});
+
+app.post('/admin/auto-release/tick', async (c) => {
+  if (config.ADMIN_API_KEY) {
+    const key = c.req.header('x-admin-key');
+    if (key !== config.ADMIN_API_KEY) return c.json({ error: 'unauthorized' }, 401);
+  }
+  const result = await autoReleaseOnce();
+  return c.json({ ok: true, ...result });
 });
 
 app.get('/admin/indexer/status', async (c) => {
@@ -212,6 +239,14 @@ app.post('/api/v1/release-with-secret', async (c) => {
 
   try {
     const txHash = await callReleaseWithSecret(invoiceId, claimSecret);
+    if (config.DATABASE_URL) {
+      try {
+        const { markClaimSecretUsed } = await import('./api/claimSecrets.js');
+        await markClaimSecretUsed(getDb(), String(invoiceId));
+      } catch {
+        // non-fatal
+      }
+    }
     return c.json({ ok: true, txHash });
   } catch (e: any) {
     const msg = String(e?.message || e);
@@ -258,25 +293,25 @@ app.get('/cctp/status/:muxedId', async (c) => {
     muxedId: muxedId.toString(),
     transfer: transfer
       ? {
-          id: transfer.id.toString(),
-          status: transfer.status,
-          burnTx: transfer.burnTx,
-          forwardTx: transfer.forwardTx ?? null,
-          onDepositTx: transfer.onDepositTx,
-          attempts: transfer.attempts,
-          lastError: transfer.lastError,
-          updatedAt: transfer.updatedAt,
-          createdAt: transfer.createdAt,
-        }
+        id: transfer.id.toString(),
+        status: transfer.status,
+        burnTx: transfer.burnTx,
+        forwardTx: transfer.forwardTx ?? null,
+        onDepositTx: transfer.onDepositTx,
+        attempts: transfer.attempts,
+        lastError: transfer.lastError,
+        updatedAt: transfer.updatedAt,
+        createdAt: transfer.createdAt,
+      }
       : null,
     invoice: invoice
       ? {
-          id: invoice.id.toString(),
-          status: invoice.status,
-          amount: invoice.amount,
-          fundedAt: invoice.fundedAt,
-          releasedAt: invoice.releasedAt,
-        }
+        id: invoice.id.toString(),
+        status: invoice.status,
+        amount: invoice.amount,
+        fundedAt: invoice.fundedAt,
+        releasedAt: invoice.releasedAt,
+      }
       : null,
   });
 });
@@ -331,6 +366,153 @@ app.get('/api/v1/dashboard', async (c) => {
   if (!freelancer) return c.json({ error: 'freelancer required' }, 400);
   const db = getDb();
   return c.json(await getDashboard(db, freelancer));
+});
+
+
+// --- Milestones (C3) — never return claim secrets ---
+
+app.get('/api/v1/invoices/:id/milestones', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const db = getDb();
+  const milestones = await listMilestones(db, c.req.param('id'));
+  return c.json({ milestones });
+});
+
+/** Create/replace milestones while invoice is Created */
+app.put('/api/v1/invoices/:id/milestones', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json();
+  const items = Array.isArray(body.milestones) ? body.milestones : [];
+  try {
+    const milestones = await setMilestones(getDb(), c.req.param('id'), items);
+    return c.json({ milestones });
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+app.post('/api/v1/milestones/:id/submit', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json().catch(() => ({}));
+  try {
+    const milestone = await submitMilestone(getDb(), c.req.param('id'), {
+      deliverableUrls: body.deliverableUrls,
+      note: body.note,
+    });
+    return c.json({ milestone });
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+app.post('/api/v1/milestones/:id/accept', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json().catch(() => ({}));
+  try {
+    const milestone = await reviewMilestone(
+      getDb(),
+      c.req.param('id'),
+      'accepted',
+      body.note
+    );
+    return c.json({ milestone });
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+app.post('/api/v1/milestones/:id/reject', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json().catch(() => ({}));
+  try {
+    const milestone = await reviewMilestone(
+      getDb(),
+      c.req.param('id'),
+      'rejected',
+      body.note
+    );
+    return c.json({ milestone });
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+app.patch('/api/v1/invoices/:id/policy', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json();
+  try {
+    const policy = await patchInvoicePolicy(getDb(), c.req.param('id'), body);
+    return c.json({ policy });
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+/**
+ * Opt-in: client posts 64-hex claim secret once after create.
+ * Body: { claimSecret: string }
+ * Response: { ok, stored, deduped? } — NEVER echo the secret.
+ */
+app.post('/api/v1/invoices/:id/claim-secret', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+
+  const body = await c.req.json().catch(() => ({}));
+  const claimSecret = String(body.claimSecret ?? '').trim();
+
+  if (!claimSecret) return c.json({ error: 'claimSecret required' }, 400);
+
+  try {
+    const result = await storeClaimSecret(getDb(), c.req.param('id'), claimSecret);
+    return c.json(result);
+  } catch (e) {
+    const err = e as Error & { status?: number };
+    // Never include secret in error payloads
+    logger.warn({ err: err.message, invoiceId: c.req.param('id') }, 'storeClaimSecret failed');
+    return c.json({ error: err.message }, (err.status as 400) || 400);
+  }
+});
+
+/** Metadata only — for UI badge "server can auto-release" */
+app.get('/api/v1/invoices/:id/claim-secret/meta', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const meta = await claimSecretMeta(getDb(), c.req.param('id'));
+  return c.json({ meta: meta ?? { hasSecret: false } });
+});
+
+/**
+ * C5 — evaluate only. No chain effects. No secrets in request or response.
+ * Body: { invoiceId: string, milestoneId?: string }
+ */
+app.post('/api/v1/ai/release-assist', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const body = await c.req.json().catch(() => ({}));
+  const invoiceId = String(body.invoiceId ?? '').trim();
+  if (!invoiceId) return c.json({ error: 'invoiceId required' }, 400);
+
+  try {
+    const result = await runReleaseAssist(getDb(), {
+      invoiceId,
+      milestoneId: body.milestoneId != null ? String(body.milestoneId) : undefined,
+    });
+    return c.json({ ok: true, ...result });
+  } catch (e) {
+    const err = e as Error & { status?: number; runId?: string };
+    return c.json(
+      { error: err.message, runId: err.runId },
+      (err.status as 400) || 400
+    );
+  }
+});
+
+app.get('/api/v1/invoices/:id/ai/latest', async (c) => {
+  if (!config.DATABASE_URL) return c.json({ error: 'db not configured' }, 500);
+  const latest = await getLatestReleaseAssist(getDb(), c.req.param('id'));
+  return c.json({ latest });
 });
 
 /**

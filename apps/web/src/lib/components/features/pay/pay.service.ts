@@ -327,16 +327,92 @@ function chainFromNetwork(network: string): EvmSourceChain {
   return 'base';
 }
 
-export async function connectWallet(): Promise<{ address: string }> {
-  if (typeof window === 'undefined' || !(window as any).ethereum) {
-    throw new Error('No EVM wallet found');
+type EthereumProvider = {
+  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
+  isMetaMask?: boolean;
+  isPhantom?: boolean;
+  isCoinbaseWallet?: boolean;
+  isBraveWallet?: boolean;
+  providers?: EthereumProvider[];
+};
+
+function listProviders(): EthereumProvider[] {
+  if (typeof window === 'undefined') return [];
+  const eth = (window as unknown as { ethereum?: EthereumProvider }).ethereum;
+  if (!eth) return [];
+  if (Array.isArray(eth.providers) && eth.providers.length > 0) {
+    return [...eth.providers];
   }
-  const wallet = createWalletClient({
-    chain: baseSepolia,
-    transport: custom((window as any).ethereum)
+  return [eth];
+}
+
+function providerLabel(p: EthereumProvider): string {
+  if (p.isMetaMask && !p.isPhantom) return 'MetaMask';
+  if (p.isPhantom) return 'Phantom';
+  if (p.isCoinbaseWallet) return 'Coinbase';
+  if (p.isBraveWallet) return 'Brave';
+  return 'unknown';
+}
+
+/** Prefer MetaMask, then others; Phantom last (flaky EVM). */
+function rankProviders(list: EthereumProvider[]): EthereumProvider[] {
+  return [...list].sort((a, b) => {
+    const score = (p: EthereumProvider) => {
+      if (p.isMetaMask && !p.isPhantom) return 0;
+      if (p.isCoinbaseWallet) return 1;
+      if (p.isBraveWallet) return 2;
+      if (p.isPhantom) return 9;
+      return 5;
+    };
+    return score(a) - score(b);
   });
-  const [address] = await wallet.requestAddresses();
-  return { address };
+}
+
+export async function connectWallet(): Promise<{ address: string }> {
+  const providers = rankProviders(listProviders());
+  if (providers.length === 0) {
+    throw new Error(
+      'No EVM wallet found. Install MetaMask, unlock it, and refresh this page.'
+    );
+  }
+
+  console.info(
+    '[pay] wallet providers',
+    providers.map((p) => providerLabel(p))
+  );
+
+  const errors: string[] = [];
+
+  for (const provider of providers) {
+    const label = providerLabel(provider);
+    try {
+      const accounts = (await provider.request({
+        method: 'eth_requestAccounts',
+      })) as string[];
+      const address = accounts?.[0];
+      if (!address) {
+        errors.push(`${label}: no account`);
+        continue;
+      }
+      console.info('[pay] connected via', label, address);
+      // Optional: pin this provider for later viem calls
+      (window as any).__amanaEthereum = provider;
+      return { address };
+    } catch (e: any) {
+      const code = e?.code;
+      const msg = String(e?.message ?? e);
+      if (code === 4001 || /reject|denied|user rejected/i.test(msg)) {
+        throw new Error('Connection rejected in wallet');
+      }
+      console.warn('[pay] provider failed', label, e);
+      errors.push(`${label}: ${msg.slice(0, 80)}`);
+    }
+  }
+
+  throw new Error(
+    `No wallet could connect (${errors.join(' | ')}). ` +
+      'Disable Phantom (or other non-MetaMask extensions) for this site, unlock MetaMask, then retry.'
+  );
 }
 
 export async function readWallet(
@@ -347,30 +423,55 @@ export async function readWallet(
   if (mock === 'wrong-network') return { onNetwork: false, balance: 2500 };
   if (mock === 'low-balance') return { onNetwork: true, balance: 0.01 };
 
-  const ethereum = (window as any).ethereum;
+  const ethereum =
+    (typeof window !== 'undefined' &&
+      ((window as any).__amanaEthereum ?? (window as any).ethereum)) ||
+    null;
   if (!ethereum) return { onNetwork: false, balance: 0 };
 
   const chain = chainFromNetwork(network);
-  const chainId = CHAIN_ID_TESTNET[chain];
+  const expectedChainId = CHAIN_ID_TESTNET[chain]; // Base Sepolia = 84532
+
+  // Read chain id from the wallet (current network in MetaMask)
+  let current: number;
+  try {
+    const hex = (await ethereum.request({ method: 'eth_chainId' })) as string;
+    current = Number.parseInt(hex, 16);
+  } catch {
+    return { onNetwork: false, balance: 0 };
+  }
+
+  const onNetwork = current === expectedChainId;
+
+  // Do NOT call Base Sepolia USDC while on mainnet / another chain — returns 0x
+  if (!onNetwork) {
+    return { onNetwork: false, balance: 0 };
+  }
+
+  // Prefer HTTP RPC so reads don't depend on flaky wallet RPC routing
+  const rpc =
+    (typeof import.meta !== 'undefined' &&
+      (import.meta as any).env?.PUBLIC_BASE_SEPOLIA_RPC) ||
+    'https://sepolia.base.org';
+
   const publicClient = createPublicClient({
-    chain: baseSepolia, // extend later for multi-chain
-    transport: custom(ethereum)
+    chain: baseSepolia,
+    transport: http(rpc),
   });
 
-  const current = await publicClient.getChainId();
-  const onNetwork = current === chainId;
-
-  const bal = await publicClient.readContract({
-    address: USDC_TESTNET[chain] as Address,
-    abi: ERC20_BALANCE_ABI,
-    functionName: 'balanceOf',
-    args: [address as Address]
-  });
-
-  return {
-    onNetwork,
-    balance: Number(formatUnits(bal, 6))
-  };
+  try {
+    const bal = await publicClient.readContract({
+      address: USDC_TESTNET[chain] as Address,
+      abi: ERC20_BALANCE_ABI,
+      functionName: 'balanceOf',
+      args: [address as Address],
+    });
+    return { onNetwork: true, balance: Number(formatUnits(bal, 6)) };
+  } catch (e) {
+    console.warn('[pay] balanceOf failed', e);
+    // Connected + on network; balance unknown — don't fail connect
+    return { onNetwork: true, balance: 0 };
+  }
 }
 
 export async function switchWalletNetwork(): Promise<void> {

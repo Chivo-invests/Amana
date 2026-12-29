@@ -10,11 +10,18 @@ async function proxy(request: Request, path: string) {
   const url = new URL(request.url);
   const upstream = `${RELAYER}/api/v1/${path}${url.search}`;
 
+  const method = request.method.toUpperCase();
+  const hasBody = method !== 'GET' && method !== 'HEAD';
+  const headers: Record<string, string> = { accept: 'application/json' };
+  const contentType = request.headers.get('content-type');
+  if (contentType) headers['content-type'] = contentType;
+
   let res: Response;
   try {
     res = await fetch(upstream, {
-      method: 'GET',
-      headers: { accept: 'application/json' },
+      method,
+      headers,
+      body: hasBody ? await request.text() : undefined,
     });
   } catch (e: any) {
     return new Response(
@@ -34,5 +41,10 @@ async function proxy(request: Request, path: string) {
   });
 }
 
-export const GET: RequestHandler = async ({ request, params }) =>
+const handler: RequestHandler = async ({ request, params }) =>
   proxy(request, params.path ?? '');
+
+export const GET = handler;
+export const POST = handler;
+export const PUT = handler;
+export const PATCH = handler;

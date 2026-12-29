@@ -17,9 +17,18 @@ export { default as Skeleton } from './Skeleton.svelte';
 export { default as StatCard } from './StatCard.svelte';
 export { default as StatusBadge } from './StatusBadge.svelte';
 export { default as Tabs } from './Tabs.svelte';
-export type { TabItem } from './Tabs.svelte';
+/** Mirrors Tabs.svelte module script — re-export type without `export type from '*.svelte'` */
+export type TabItem = { id: string; label: string; count?: number };
+
 export { default as Timeline } from './Timeline.svelte';
-export type { TimelineEvent } from './Timeline.svelte';
+import type { InvoiceStatus } from '$lib/types';
+export type TimelineEvent = {
+  status: InvoiceStatus;
+  /** pre-formatted with formatDateTime() */
+  time: string;
+  note?: string;
+  label?: string;
+};
 export { default as ToastHost } from './ToastHost.svelte';
 export { default as YieldBadge } from './YieldBadge.svelte';
 export { toast } from '$lib/stores/toast.svelte';

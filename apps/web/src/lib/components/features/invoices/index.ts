@@ -6,5 +6,7 @@ export { default as PaymentCard } from './PaymentCard.svelte';
 export { default as InvoiceActions } from './InvoiceActions.svelte';
 export { default as InvoiceHistory } from './InvoiceHistory.svelte';
 export { default as StatusNote } from './StatusNote.svelte';
+export { default as MilestonePanel } from './MilestonePanel.svelte';
 export { loadInvoices, loadInvoice, cancelInvoice, lastUpdated } from './invoices';
 export type { InvoiceDetail } from './invoices';
+export { default as MilestoneSection } from './MilestoneSection.svelte';

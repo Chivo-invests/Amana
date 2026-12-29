@@ -4,13 +4,24 @@ import { toContractAmount, toSaveBps } from '$lib/stellar/mapInvoice';
 import { routes } from '$lib/config/navigation';
 import { sampleClaimSecret } from '$lib/fixtures/sample';
 import { Buffer } from 'buffer';
+import { indexer } from '$lib/indexer/client';
+
+export interface MilestoneDraft {
+  title: string;
+  description: string;
+}
 
 export interface InvoiceDraft {
   amount: string;
   saveRatio: number;
   description: string;
   clientNote: string;
+  milestones: MilestoneDraft[];
+  autoReleaseEnabled: boolean;
+  reviewWindowHours: string; // was number — Input binds strings
+  autoReleaseMaxUsd: string; // Human USDC; empty = no cap
 }
+
 export interface CreatedInvoice {
   id: string;
   amount: number;
@@ -19,6 +30,9 @@ export interface CreatedInvoice {
   clientNote?: string;
   payLink: string;
   claimSecret: string;
+  autoReleaseEnabled: boolean;
+  /** Optional settings that didn't save. The invoice itself exists. */
+  warnings?: string[];
 }
 
 export const DESCRIPTION_MAX = 80;
@@ -27,13 +41,43 @@ export const emptyDraft = (): InvoiceDraft => ({
   amount: '',
   saveRatio: DEFAULT_SAVE_RATIO,
   description: '',
-  clientNote: ''
+  clientNote: '',
+  milestones: [],
+  autoReleaseEnabled: false,
+  reviewWindowHours: '24',
+  autoReleaseMaxUsd: '',
 });
 export const parseAmount = (s: string) => Number(s.replace(/,/g, '')) || 0;
 
 export function splitAmounts(amount: number, pct: number) {
   const savings = Math.round(amount * pct) / 100;
   return { savings, liquid: Math.round((amount - savings) * 100) / 100 };
+}
+
+async function storeClaimSecretWithRetry(id: string, secretHex: string) {
+  let lastErr: unknown;
+  for (let i = 0; i < 4; i++) {
+    try {
+      return await indexer.storeClaimSecret(id, secretHex);
+    } catch (e) {
+      lastErr = e;
+      await new Promise((r) => setTimeout(r, 500 * (i + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+/** Poll until indexer has the invoice row (inv_crt applied). */
+async function waitForIndexedInvoice(id: string, attempts = 12): Promise<boolean> {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      await indexer.invoice(id);
+      return true;
+    } catch {
+      await new Promise((r) => setTimeout(r, 800 + i * 200)); // ~0.8s → ~3s backoff
+    }
+  }
+  return false;
 }
 
 export async function createInvoice(
@@ -51,6 +95,7 @@ export async function createInvoice(
       description: draft.description.trim() || undefined,
       clientNote: draft.clientNote.trim() || undefined,
       payLink: `https://amana.app${routes.pay(id)}`,
+      autoReleaseEnabled: draft.autoReleaseEnabled,
       claimSecret: sampleClaimSecret
     };
   }
@@ -61,7 +106,7 @@ export async function createInvoice(
   }
 
   // Must be signed-in Passkey smart account
-    const freelancer = await getFreelancerAddress();
+  const freelancer = await getFreelancerAddress();
   console.info('[createInvoice] freelancer', freelancer);
 
   // Approach B: secret lives in the browser
@@ -78,15 +123,78 @@ export async function createInvoice(
     });
 
     const secretHex = Buffer.from(result.claimSecret).toString('hex');
+    const id = String(result.invoiceId);
+
+    // Wait for inv_crt to land in Postgres
+    const indexed = await waitForIndexedInvoice(id);
+    if (!indexed) {
+      console.warn('[createInvoice] invoice not indexed yet; skipping off-chain side effects');
+      // Still return success — on-chain invoice exists; user has secret for manual release
+      return {
+        id,
+        amount: amountHuman,
+        saveRatio: draft.saveRatio,
+        description: draft.description.trim() || undefined,
+        clientNote: draft.clientNote.trim() || undefined,
+        autoReleaseEnabled: false,
+        warnings: draft.autoReleaseEnabled || draft.milestones.some((m) => m.title.trim())
+          ? ['Milestones and auto-release weren’t saved. Release this invoice manually.']
+          : [],
+        payLink: `${typeof window !== 'undefined' ? window.location.origin : ''}${routes.pay(String(result.muxedId))}`,
+        claimSecret: secretHex,
+      };
+    }
+
+    const warnings: string[] = [];
+    const milestones = draft.milestones
+      .filter((m) => m.title.trim())
+      .map((m, i) => ({
+        title: m.title.trim(),
+        description: m.description.trim() || undefined,
+        sortOrder: i
+      }));
+    let milestonesSaved = false;
+    if (milestones.length) {
+      try {
+        await indexer.setMilestones(id, milestones);
+        milestonesSaved = true;
+      } catch (e) {
+        console.error('[createInvoice] setMilestones failed', e);
+        warnings.push('Your milestones weren’t saved.');
+      }
+    }
+
+    // Hand the secret to the server only once the policy and a milestone are in place.
+    let autoReleaseOn = false;
+    if (draft.autoReleaseEnabled) {
+      try {
+        if (!milestonesSaved) throw new Error('no milestones');
+        await indexer.setInvoicePolicy(id, {
+          autoReleaseEnabled: true,
+          reviewWindowHours: Math.max(0, Math.min(168, Number(draft.reviewWindowHours) || 24)),
+          autoReleaseMaxUsd: draft.autoReleaseMaxUsd.trim()
+            ? parseAmount(draft.autoReleaseMaxUsd)
+            : null,
+          autoReleaseConfidenceMin: 0.85
+        });
+        await storeClaimSecretWithRetry(id, secretHex);
+        autoReleaseOn = true;
+      } catch (e) {
+        console.error('[createInvoice] auto-release setup failed', e);
+        warnings.push('Auto-release is off because it couldn’t be set up. Release manually.');
+      }
+    }
 
     return {
-      id: String(result.invoiceId),
+      id,
       amount: amountHuman,
       saveRatio: draft.saveRatio,
       description: draft.description.trim() || undefined,
       clientNote: draft.clientNote.trim() || undefined,
+      autoReleaseEnabled: autoReleaseOn,
+      warnings,
       payLink: `${typeof window !== 'undefined' ? window.location.origin : ''}${routes.pay(String(result.muxedId))}`,
-      claimSecret: secretHex
+      claimSecret: secretHex, // still show once to user for manual path
     };
   } catch (e) {
     console.error('[createInvoice] failed', e);

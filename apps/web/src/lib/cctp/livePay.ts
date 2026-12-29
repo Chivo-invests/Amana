@@ -52,29 +52,36 @@ export async function submitCctpBurn(opts: {
   amountStellar7: bigint;
   chain?: EvmSourceChain;
 }): Promise<{ approveTx: Hex; burnTx: Hex; intent: ReturnType<typeof buildIntent> }> {
-  if (typeof window === 'undefined' || !(window as any).ethereum) {
-    throw new Error('No EVM wallet found. Install MetaMask and switch to Base Sepolia.');
+  if (typeof window === 'undefined') {
+    throw new Error('Wallet only works in the browser');
+  }
+
+  // Same provider PayStore connected with (MetaMask), not a random injector
+  const ethereum =
+    (window as any).__amanaEthereum ?? (window as any).ethereum;
+  if (!ethereum) {
+    throw new Error('No EVM wallet found. Connect MetaMask first.');
   }
 
   const intent = buildIntent(opts);
-  const ethereum = (window as any).ethereum;
 
-  const wallet = createWalletClient({
-    chain: baseSepolia,
-    transport: custom(ethereum)
-  });
-  const publicClient = createPublicClient({
-    chain: baseSepolia,
-    transport: http(BASE_SEPOLIA_RPC)
-  });
+  // 1) Explicit permission for this origin + account (fixes 4100)
+  const accounts = (await ethereum.request({
+    method: 'eth_requestAccounts',
+  })) as string[];
+  const account = accounts?.[0] as Address | undefined;
+  if (!account) {
+    throw new Error('No account authorized. Unlock MetaMask and connect again.');
+  }
 
-  const [account] = await wallet.requestAddresses();
-
-  // Ensure Base Sepolia
+  // 2) Base Sepolia before any write
   try {
-    await wallet.switchChain({ id: baseSepolia.id });
-  } catch {
-    try {
+    await ethereum.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: '0x14a34' }], // 84532
+    });
+  } catch (e: any) {
+    if (e?.code === 4902) {
       await ethereum.request({
         method: 'wallet_addEthereumChain',
         params: [
@@ -83,29 +90,43 @@ export async function submitCctpBurn(opts: {
             chainName: 'Base Sepolia',
             nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 },
             rpcUrls: [BASE_SEPOLIA_RPC],
-            blockExplorerUrls: ['https://sepolia.basescan.org']
-          }
-        ]
+            blockExplorerUrls: ['https://sepolia.basescan.org'],
+          },
+        ],
       });
-      await wallet.switchChain({ id: baseSepolia.id });
-    } catch (e) {
+      await ethereum.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: '0x14a34' }],
+      });
+    } else if (e?.code !== 4001) {
       throw new Error(
-        'Could not switch to Base Sepolia. Add the network in MetaMask and try again.'
+        'Could not switch to Base Sepolia. Select Base Sepolia in MetaMask and try again.'
       );
+    } else {
+      throw new Error('Network switch rejected in MetaMask');
     }
   }
 
-  // Pre-flight: need ETH for gas
+  // 3) Wallet client WITH account (required for writeContract authorization)
+  const wallet = createWalletClient({
+    account,
+    chain: baseSepolia,
+    transport: custom(ethereum),
+  });
+  const publicClient = createPublicClient({
+    chain: baseSepolia,
+    transport: http(BASE_SEPOLIA_RPC),
+  });
+
   const ethBal = await publicClient.getBalance({ address: account });
   if (ethBal < 100_000_000_000_000n) {
-    // < 0.0001 ETH
     throw new Error(
       `Wallet ${account} has only ${formatEther(ethBal)} ETH on Base Sepolia. ` +
-        'Get free test ETH from https://www.coinbase.com/faucets/base-ethereum-sepolia-faucet or https://faucet.quicknode.com/base/sepolia'
+        'Get test ETH from a Base Sepolia faucet, then retry.'
     );
   }
 
-  // 1) approve TokenMessenger to spend USDC
+  // 4) approve
   let approveHash: Hex;
   try {
     approveHash = await wallet.writeContract({
@@ -114,33 +135,36 @@ export async function submitCctpBurn(opts: {
       abi: ERC20_APPROVE_ABI,
       functionName: 'approve',
       args: [intent.tokenMessenger as Address, intent.amount6],
-      chain: baseSepolia
+      chain: baseSepolia,
     });
   } catch (e: any) {
     const msg = e?.shortMessage || e?.message || String(e);
+    if (/not been authorized|4100/i.test(msg)) {
+      throw new Error(
+        'MetaMask blocked the transaction. Open MetaMask → Connected sites, ' +
+          'ensure this site can use your account, then click Pay again and approve the request.'
+      );
+    }
     throw new Error(
-      `USDC approve failed: ${msg}. ` +
-        'Confirm you are on Base Sepolia and have a little ETH for gas.'
+      `USDC approve failed: ${msg}. Confirm Base Sepolia and a little ETH for gas.`
     );
   }
   await publicClient.waitForTransactionReceipt({ hash: approveHash });
 
-  // 2) depositForBurnWithHook
+  // 5) burn
   let burnHash: Hex;
   try {
-    // Prefer writeContract if ABI is available; otherwise fall back to raw data
     burnHash = await wallet.sendTransaction({
       account,
       to: intent.tokenMessenger as Address,
       data: intent.burnData,
       chain: baseSepolia,
-      value: 0n
+      value: 0n,
     });
   } catch (e: any) {
     const msg = e?.shortMessage || e?.message || String(e);
     throw new Error(
-      `CCTP burn failed: ${msg}. ` +
-        'Ensure the wallet holds enough USDC on Base Sepolia (Circle faucet).'
+      `CCTP burn failed: ${msg}. Ensure enough USDC on Base Sepolia (Circle faucet).`
     );
   }
   await publicClient.waitForTransactionReceipt({ hash: burnHash });

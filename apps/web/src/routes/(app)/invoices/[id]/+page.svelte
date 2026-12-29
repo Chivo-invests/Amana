@@ -10,6 +10,7 @@
   import { estimateYield } from '$lib/utils/yield';
   import { routes } from '$lib/config/navigation';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+  import { MilestoneSection } from '$lib/components/features/invoices';
 
   let status = $state<'loading' | 'error' | 'ready'>('loading');
   let invoice = $state<InvoiceDetail | null>(null);
@@ -65,6 +66,7 @@
       <InvoiceHeaderCard {invoice} />
       <div class="actions-narrow"><InvoiceActions {invoice} oncancel={() => (confirming = true)} /></div>
       <AmountCard {invoice} />
+      <MilestoneSection invoiceId={invoice.id} status={invoice.status} role="freelancer" />
       {#if accrued > 0}<YieldPanel {accrued} />{/if}
       <div class="pay-narrow">{#if invoice.status === 'Created' || invoice.status === 'Funded'}<PaymentCard {invoice} />{/if}</div>
       <InvoiceHistory {invoice} />
