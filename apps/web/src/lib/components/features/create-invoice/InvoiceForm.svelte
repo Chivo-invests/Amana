@@ -37,13 +37,22 @@
       : undefined,
   );
   const hours = $derived(Number(draft.reviewWindowHours));
-  const hoursError = $derived(
+  /* const hoursError = $derived(
     draft.autoReleaseEnabled && !(Number.isInteger(hours) && hours >= 1 && hours <= 168)
       ? "Enter a whole number from 1 to 168" : undefined,
+  ); */
+  const hoursError = $derived(
+    draft.autoReleaseEnabled &&
+      !(Number.isInteger(hours) && hours >= 0 && hours <= 168)
+      ? "Enter a whole number from 0 to 168 (0 = immediate for demos)"
+      : undefined,
   );
   const maxError = $derived(
-    draft.autoReleaseEnabled && draft.autoReleaseMaxUsd.trim() && !(parseAmount(draft.autoReleaseMaxUsd) > 0)
-      ? "Enter an amount above 0.00, or leave it empty" : undefined,
+    draft.autoReleaseEnabled &&
+      draft.autoReleaseMaxUsd.trim() &&
+      !(parseAmount(draft.autoReleaseMaxUsd) > 0)
+      ? "Enter an amount above 0.00, or leave it empty"
+      : undefined,
   );
   const needsMilestone = $derived(
     draft.autoReleaseEnabled && !draft.milestones.some((m) => m.title.trim()),
@@ -166,7 +175,9 @@
         error={maxError}
         disabled={submitting}
       />
-      {#if needsMilestone}<p class="adv-body" role="alert">Add at least one milestone to use auto-release.</p>{/if}
+      {#if needsMilestone}<p class="adv-body" role="alert">
+          Add at least one milestone to use auto-release.
+        </p>{/if}
     {/if}
   </section>
   <Button

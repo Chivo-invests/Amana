@@ -171,7 +171,7 @@ export async function createInvoice(
         if (!milestonesSaved) throw new Error('no milestones');
         await indexer.setInvoicePolicy(id, {
           autoReleaseEnabled: true,
-          reviewWindowHours: Math.max(1, Math.min(168, Number(draft.reviewWindowHours) || 24)),
+          reviewWindowHours: Math.max(0, Math.min(168, Number(draft.reviewWindowHours) || 24)),
           autoReleaseMaxUsd: draft.autoReleaseMaxUsd.trim()
             ? parseAmount(draft.autoReleaseMaxUsd)
             : null,
