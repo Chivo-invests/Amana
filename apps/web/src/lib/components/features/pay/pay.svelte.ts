@@ -17,6 +17,7 @@ import {
   type PublicInvoice,
   type SettlementStepId,
 } from './pay.service';
+import { toast } from '$lib/components/ui';
 
 export class PayStore {
   load = $state<'loading' | 'ready' | 'not-found' | 'error'>('loading');
@@ -97,9 +98,17 @@ export class PayStore {
     this.wallet = 'connecting';
     try {
       this.address = (await connectWallet()).address;
-      this.wallet = 'connected';
-      await this.refresh(mock);
-    } catch {
+      this.wallet = 'connected'; // set BEFORE refresh
+      try {
+        await this.refresh(mock);
+      } catch (e) {
+        console.warn('[pay] refresh after connect failed', e);
+        // stay connected; UI can show switch network / zero balance
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      console.error('[pay] connect failed', e);
+      toast.error(msg.slice(0, 160) || 'Could not connect wallet');
       this.wallet = 'disconnected';
     }
   }
