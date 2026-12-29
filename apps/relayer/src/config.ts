@@ -42,7 +42,7 @@ const envSchema = z.object({
   PRIVATE_GEMINI_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   GEMINI_MODEL: z.preprocess(
     emptyToUndefined,
-    z.string().default('gemini-2.0-flash')
+    z.string().default('gemini-4-hydrogen')
   ),
   AUTO_RELEASE_POLL_MS: z.coerce.number().int().positive().default(60_000),
 });
