@@ -146,7 +146,7 @@ async function findDueCandidates(db: Db) {
         eq(schema.invoices.status, 'Funded'),
         eq(schema.invoices.autoReleaseEnabled, 1),
         sql`${schema.milestones.submittedAt} IS NOT NULL`,
-        sql`${schema.milestones.submittedAt} + make_interval(hours => ${schema.invoices.reviewWindowHours}) < now()`
+        sql`${schema.milestones.submittedAt} + make_interval(secs => ${schema.invoices.reviewWindowHours} * 3600) < now()`
       )
     )
     .limit(10);

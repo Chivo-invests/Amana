@@ -1,4 +1,4 @@
-import {
+import { doublePrecision,
   pgTable,
   bigserial,
   bigint,
@@ -70,7 +70,7 @@ export const invoices = pgTable(
       precision: 4,
       scale: 3,
     }).default('0.850'),
-    reviewWindowHours: integer('review_window_hours').notNull().default(24),
+    reviewWindowHours: doublePrecision('review_window_hours').notNull().default(24),
     description: text('description'),
     createdAt: timestamp('created_at', { withTimezone: true }),
     fundedAt: timestamp('funded_at', { withTimezone: true }),

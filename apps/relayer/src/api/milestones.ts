@@ -13,6 +13,9 @@ function num(v: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+/** 10 minutes, so auto-release can be shown in a demo. */
+const MIN_REVIEW_HOURS = 10 / 60;
+
 export function mapMilestone(row: typeof schema.milestones.$inferSelect) {
   return {
     id: row.id.toString(),
@@ -208,7 +211,7 @@ export async function patchInvoicePolicy(
           }
         : {}),
       ...(policy.reviewWindowHours != null
-        ? { reviewWindowHours: Math.max(0, Math.min(168, policy.reviewWindowHours)) }
+        ? { reviewWindowHours: Math.max(MIN_REVIEW_HOURS, Math.min(168, policy.reviewWindowHours)) }
         : {}),
       updatedAt: new Date(),
     })
