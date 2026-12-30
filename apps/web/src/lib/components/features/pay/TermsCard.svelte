@@ -54,9 +54,9 @@
     <div class="auto" class:on={auto}>
       <b>Auto-release is {auto ? 'ON' : 'off'}</b>
       {#if auto}
-        <p>If you don’t respond within <strong>{window}</strong> of a delivery, AI reviews it. If it is at least {Math.round((terms.invoice.autoReleaseConfidenceMin ?? 0.85) * 100)}% confident, your payment is released without your approval.</p>
+        <p>If you don’t respond within <strong>{window}</strong> of a delivery, AI reviews it, needing at least {Math.round((terms.invoice.autoReleaseConfidenceMin ?? 0.85) * 100)}% confidence.</p>
         {#if terms.invoice.autoReleaseMaxUsd}<p>This applies only to invoices up to {terms.invoice.autoReleaseMaxUsd} USDC.</p>{/if}
-        {#if terms.milestones.length > 1}<p><strong>One approved milestone releases the full payment</strong>, not just that milestone’s share.</p>{/if}
+        <p><strong>The full payment is released without your approval</strong> only once every milestone has been delivered and has passed review, or you have accepted it.</p>
       {:else}
         <p>No AI policy will release your payment.</p>
       {/if}
