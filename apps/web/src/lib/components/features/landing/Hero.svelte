@@ -7,8 +7,10 @@
 <section class="hero">
   <div class="wrap">
     <div class="copy">
-      <h1 class="text-display">Get paid across borders. Earn while you work.</h1>
-      <p>Your client pays in USDC. You get paid, and your savings earn while the work is in progress.</p>
+      <span class="eyebrow">Built for Nigerian freelancers</span>
+      <h1 class="text-display">Escrow for Nigerian freelancers. Get paid when the work is done.</h1>
+      <p>Send an invoice and your client pays in USDC, even from another chain. Amana holds the money safely on Stellar until you deliver. Your client releases it, or opt-in AI-assisted auto-release can. Part of every payment goes to savings.</p>
+      <p class="soon"><strong>Coming very soon:</strong> Amana for artisans, such as plumbers, tailors and electricians.</p>
       <div class="actions">
         <Button size="lg" href={routes.welcome} iconLeft={ShieldCheck}>Start with Passkey</Button>
         <Button size="lg" variant="secondary" href="#how-it-works">How it works</Button>
@@ -23,6 +25,8 @@
   .wrap { display: grid; gap: var(--space-8, 32px); align-items: center; max-width: var(--content-max); margin-inline: auto; padding-inline: var(--space-4); }
   .copy { display: flex; flex-direction: column; gap: var(--space-4); }
   h1 { font-size: 32px; }
+  .eyebrow { align-self: flex-start; padding: 6px 12px; font-size: 14px; font-weight: 600; color: var(--color-primary-700); background: var(--color-primary-50); border-radius: var(--radius-full); }
+  .soon { font-size: 15px; }
   p { max-width: 520px; font-size: 18px; color: var(--text-secondary); }
   .actions { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-2); }
   .art { display: flex; justify-content: center; padding: var(--space-6); background: var(--color-primary-50); border-radius: var(--radius-modal); }
